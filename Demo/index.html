@@ -2421,6 +2421,9 @@ html.at .cki{border-radius:2px}
 .ptbox input.bad{outline:2px solid var(--red);outline-offset:-2px}
 @media (max-width:760px){.ptbox{grid-template-columns:1fr}}
 .ptbox input::placeholder{color:var(--mid,#888);opacity:.75}
+.ptbox{grid-template-rows:auto auto}
+.ptbox .pprow{display:flex;gap:6px;align-items:center;margin-top:-4px;font-size:12.5px;font-weight:500;text-transform:none;letter-spacing:0;cursor:pointer}
+.ptbox .pprow input{width:15px;height:15px;accent-color:var(--red,#9e0f12)}
 </style></head>
 <body>
 <script>try{if(localStorage.getItem("bs.skin")!=="classic")document.documentElement.classList.add("at")}catch(e){document.documentElement.classList.add("at")}</script>
@@ -3267,7 +3270,7 @@ function makePDF(data){
   }
   function infoRow(y){
     if(BLANK)return infoRowBlank(y);
-    const h=12.6,ALL=[[L.ref,"reference","Plex5",57.4],[L.prog,"program","Mono5",33.75],[L.mach,"machine","Plex5",33.75],[L.mat,"material","Plex5",37.1],["Phase","phase","Mono5",18]];
+    const h=12.6,ALL=[[L.ref,"reference","Plex5",57.4],[L.prog,"program","Mono5",33.75],[L.mach,"machine","Plex5",33.75],[L.mat,"material","Plex5",37.1],["Phase","phase","Mono5",18],[LANG==="fr"?"Temps phase":"Phase time","ptime","Mono5",24],[LANG==="fr"?"Temps total":"Total time","ttime","Mono5",24]];
     const cells=ALL.filter(c=>OPT.info.includes(c[1])),tot=cells.reduce((s,c)=>s+c[3],0)||1,ws=[...cells.map(c=>c[3]*162/tot),21];
     line(X0,y+0.3,X1,y+0.3,C.ink,0.45);
     let x=cells.length?X0:X1-21;
@@ -3549,7 +3552,7 @@ function makePDF(data){
   doc.setProperties({title:BLANK?L.doc:`${L.doc} ${a.number||""}`.trim(),creator:"BrocheStuff"});
   // the layout of this sheet, so the Excel file can copy it (columns in mm, row heights, what goes where)
   doc.bsMeta={keys:KEYS,colw:COLW.slice(),head:HEAD.slice(),hl:HEADOF,gj:GJ,inT:Object.fromEntries(TSUB.map(k=>[k,inT(k)])),opt:OPT,hs:HS.slice(),rh,L,X0,X1,sty:STY,
-    info:(()=>{const ALL=[[L.ref,"reference",57.4],[L.prog,"program",33.75],[L.mach,"machine",33.75],[L.mat,"material",37.1],["Phase","phase",18]],c=ALL.filter(x=>OPT.info.includes(x[1])),tot=c.reduce((q,x)=>q+x[2],0)||1;return c.map(x=>[x[0],x[1],x[2]*162/tot])})()};
+    info:(()=>{const ALL=[[L.ref,"reference",57.4],[L.prog,"program",33.75],[L.mach,"machine",33.75],[L.mat,"material",37.1],["Phase","phase",18],[LANG==="fr"?"Temps phase":"Phase time","ptime",24],[LANG==="fr"?"Temps total":"Total time","ttime",24]],c=ALL.filter(x=>OPT.info.includes(x[1])),tot=c.reduce((q,x)=>q+x[2],0)||1;return c.map(x=>[x[0],x[1],x[2]*162/tot])})()};
   return doc;
 }
 
@@ -3784,7 +3787,7 @@ const artsOf=mid=>db.articles.filter(a=>a.machineId===mid);
 // the index list printed on the PDF: up to the index of this sheet, with the reason and who validated it
 function revRows(art){const L=ixVersions(art),cut=L.findIndex(V=>V.ix===(art.article&&art.article.index||""));const H=art.history||[];
   return(cut>=0?L.slice(0,cut+1):L).map(V=>{const h=H.find(h=>(h.act==="newindex"||h.act==="revert")&&h.ix===V.ix);return{ix:V.ix,d:V.ts?when(V.ts):"",why:h&&h.why||"",who:V.act==="validate"?V.who||"":""}})}
-const sheetData=art=>{const m=M(art.machineId),cfg=sheetCfg(art);return{revs:cfg.opt&&cfg.opt.revs?revRows(art).slice(-5):null,article:{...art.article,machine:m?(normCone(m.cone)&&m.abbr?`${m.abbr} · ${normCone(m.cone)} · ${m.name}`:mLabel(m)):clean(art.article?.machine)},tools:withLoc(pdfRowsTot(art),cfg),cols:printCfg(cfg,art),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}};
+let sheetData=art=>{const m=M(art.machineId),cfg=sheetCfg(art);return{revs:cfg.opt&&cfg.opt.revs?revRows(art).slice(-5):null,article:{...art.article,machine:m?(normCone(m.cone)&&m.abbr?`${m.abbr} · ${normCone(m.cone)} · ${m.name}`:mLabel(m)):clean(art.article?.machine)},tools:withLoc(pdfRowsTot(art),cfg),cols:printCfg(cfg,art),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}};
 function fileName(art,ext){const s=x=>String(x||"").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"_");const a=art.article||{};return `${t("filePrefix")}_${s(a.number)||"sheet"}${clean(a.phase)?"_"+s(a.phase):""}${a.index?"_"+s(a.index):""}.${ext}`}
 async function download(name,blob,kind){if(DESK)return desk.saveAs(name,blob,kind);const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return "downloads"}
 // the Excel tool sheet, described once (cells, styles, sizes) and drawn two ways:
@@ -3836,7 +3839,7 @@ function sheetModel(art){
   const ri=row(12.6);
   const rg=INF.map((c,i)=>cols(i?ib[i-1]:M.X0,ib[i]));
   const sInfo=(i,last)=>st("inf"+(i?"":"0")+(last?"x":""),{f:F(XL_SANS,9.6),bd:{t:black,b:hair,...(last?{}:{r:hair})},h:"left",v:"top",wrap:1,ind:i?1:0});
-  INF.forEach((c,i)=>{const [c0,c1]=rg[i],k=c[1],v=clean(c[1]==="machine"?sheetData(art).article.machine:a[k]);
+  INF.forEach((c,i)=>{const [c0,c1]=rg[i],k=c[1],v=clean(c[1]==="machine"||c[1]==="ptime"||c[1]==="ttime"?sheetData(art).article[c[1]]:a[k]);
     put(ri,c0,sInfo(i,false),{runs:[[c[0],F(XL_SANS,6.8,0,MID)],["\n"+(v||" "),F(k==="program"||k==="phase"?XL_MONO:XL_SANS,v.length>26?8:9.6)]]});fillRow(ri,c0,c1,sInfo(i,false));span(ri,c0,ri,c1)});
   const [ix0,ix1]=cols(M.X1-21,M.X1);
   put(ri,ix0,st("idx",{f:F(XL_MONO,14,1),fill:FILL,bd:{t:black,b:hair},h:"center",v:"center",wrap:1}),{runs:[[LB.index,F(XL_SANS,6.8,0,MID)],["\n"+(clean(a.index)||"—"),F(XL_MONO,14,1)]]});fillRow(ri,ix0,ix1,"idx");span(ri,ix0,ri,ix1);
@@ -6564,7 +6567,7 @@ Object.assign(I18N.en,{getApp:"Get the app", getAppT:"Download the Windows insta
   demoBar:"Demo: made-up workshop with 20 machines and 500 articles. Changes stay in this browser only.", demoShort:"Made-up data", demoReset:"Reset the demo", demoResetQ:"Reset the demo data? Everything changed here is lost.", demoGo:"Real version"});
 Object.assign(I18N.fr,{getApp:"Télécharger l'app", getAppT:"Télécharger l’installateur Windows",
   demoBar:"Démo : atelier fictif de 20 machines et 500 articles. Vos changements restent dans ce navigateur.", demoShort:"Données fictives", demoReset:"Réinitialiser la démo", demoResetQ:"Réinitialiser les données de la démo ? Tout ce qui a été changé ici sera perdu.", demoGo:"Version réelle"});
-const APP_ZIP="BrocheStuff-Setup-2.28.3.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
+const APP_ZIP="BrocheStuff-Setup-2.28.4.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
 function appUrl(){
   // on the site (…/Web/ or …/Demo/) the program sits next door in …/App/; anywhere else, take it from the site
   if(/^https?:/.test(location.protocol)&&/\/(Web|Demo)\/(index\.html)?$/i.test(location.pathname))return new URL("../App/"+APP_ZIP,location.href).href;
@@ -8951,6 +8954,24 @@ function ptDraw(){if(!cur)return;const pi=$("#a-ptime"),ti=$("#a-ttime");if(!pi)
 // your own time columns: a time typed with ":" is written h:min:s too (plain minutes stay as you typed them)
 document.addEventListener("change",e=>{const i=e.target;if(!i||!i.matches||!i.matches('#rows input[data-k^="x_"]'))return;if(xKind(i.dataset.k)!=="time")return;const v=clean(i.value);if(!v.includes(":"))return;
   const s=durS(v);i.classList.toggle("bad",s==null);if(s!=null&&durF(s)!==v){i.value=durF(s);i.dispatchEvent(new Event("input",{bubbles:true}))}},true);
+
+/* ===================== 2.28.4 · phase time and article time can be printed in the header ===================== */
+Object.assign(I18N.fr,{ptime:"Temps de la phase",ttime:"Temps total de l’article",ppBox:"Imprimer sur la fiche",ppT:"Coché : imprimé en haut de toutes les fiches (PDF et Excel), à côté de la matière",ppLay:"imprimé par la mise en page"});
+Object.assign(I18N.en,{ptime:"Phase time",ttime:"Total article time",ppBox:"Print on the sheet",ppT:"Ticked: printed at the top of every sheet (PDF and Excel), next to the material",ppLay:"printed by the layout"});
+INFOK.push("ptime","ttime");
+// printed when the tick under the box is on (for every sheet), or when a layout asks for it (Columns → Header)
+const ppOn=k=>!!(db&&db.prTimes&&db.prTimes[k]);
+function ppCols(c){if(!c||!c.opt)return c;const add=["ptime","ttime"].filter(k=>ppOn(k)&&!c.opt.info.includes(k));if(!add.length)return c;return{...c,opt:{...c.opt,info:INFOK.filter(k=>c.opt.info.includes(k)||add.includes(k))}}}
+// what is printed: the time typed, or else the sum
+{const s0=sheetData;sheetData=function(art){const d=s0.apply(this,arguments);try{d.article={...d.article,ptime:phaseTimeOf(art)||"",ttime:(artTime(art)||{}).v||phasesSum(art)||""};d.cols=ppCols(d.cols)}catch(_){}return d}}
+{const x0=xlData;xlData=function(art){const d=x0.apply(this,arguments);try{d.cols=ppCols(d.cols)}catch(_){}return d}}
+// under each box: a tick to print it
+function ppDraw(){if(!cur)return;let info=[];try{info=cfgOf(cur).opt.info||[]}catch(_){}
+  [["a-ptime","ptime"],["a-ttime","ttime"]].forEach(([id,k])=>{const el=$("#"+id);if(!el)return;const lab=el.closest("label");let p=lab.parentElement.querySelector(`.pprow[data-pp="${k}"]`);
+    if(!p){p=document.createElement("label");p.className="pprow chk";p.dataset.pp=k;lab.parentElement.append(p)}const byLay=info.includes(k);
+    p.title=t("ppT");p.innerHTML=`<input type="checkbox" data-ppk="${k}" ${byLay||ppOn(k)?"checked":""} ${byLay||!hasRight("layouts")?"disabled":""}> 🖨 ${esc(t("ppBox"))}${byLay?` <span class="dim">(${esc(t("ppLay"))})</span>`:""}`})}
+{const r0=ptBox;ptBox=function(){r0.apply(this,arguments);try{ppDraw()}catch(e){console.error(e)}}}
+document.addEventListener("change",e=>{const i=e.target;if(!i||!i.matches||!i.matches("input[data-ppk]"))return;db.prTimes=db.prTimes||{};db.prTimes[i.dataset.ppk]=i.checked;saveDB();try{pvLastKey="";schedulePreview(30)}catch(_){}});
 
 </script>
 </body></html>
