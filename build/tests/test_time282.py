@@ -1,0 +1,41 @@
+from playwright.sync_api import sync_playwright
+import json
+R=[]
+def ok(n,c,x=""):R.append((n,bool(c)));print(("PASS " if c else "FAIL ")+n,x if not c else "")
+with sync_playwright() as p:
+  b=p.chromium.launch();ctx=b.new_context(viewport={"width":1700,"height":1000},accept_downloads=True);ctx.add_init_script("window.__QA_ROLE='admin'")
+  pg=ctx.new_page();errs=[];pg.on("pageerror",lambda e:errs.append(str(e)));pg.goto("file:///home/claude/qa/Demo.html");pg.wait_for_timeout(2000)
+  if pg.locator(".langdlg").count():pg.click("[data-pick=fr]")
+  m=pg.evaluate("db.machines[0].id");pg.evaluate(f"location.hash='#m-{m}'");pg.wait_for_timeout(900);pg.click("#newa");pg.wait_for_timeout(1300)
+  # 1. built-in Temps / Vie outil
+  pg.evaluate("""(()=>{cur.article.number='TEST-1';cur.ops=true;cur.tools=[{t:'T01',type:'FRAISE 2T',diameter:'12',ls:'40',holder:'FRETTE',code:'F1',op:'EBAUCHE',time:'05:00',life:'60'},{t:'T05',type:'FORET',diameter:'8',ls:'50',holder:'MANDRIN',code:'D8',op:'PERCAGE',time:'02:00'},{t:'T01',type:'FRAISE 2T',diameter:'12',ls:'40',holder:'FRETTE',code:'F1',op:'FINITION',time:'03:30',life:'60'}];edited();refreshCols(cur);renderEditor(cur);return 1})()""");pg.wait_for_timeout(1200)
+  P=pg.evaluate("pdfRowsTot(cur).map(x=>[x.t,x.time||'',x.life||''])");print(P)
+  ok("PDF: T01 time added (08:30), life not added (60)",P[0]==["T01","08:30","60"],P)
+  ok("PDF: a TOTAL line with 10:30",P[-1][0]=="TOTAL" and P[-1][1]=="10:30",P)
+  X=pg.evaluate("xlRowsOf(cur).map(x=>[x.t,x.time||'',x.life||''])")
+  ok("Excel: every operation + TOTAL 10:30, no total for tool life",X[-1]==["TOTAL","10:30",""] and len(X)==4,X)
+  ok("the sheet shows the total time",'10:30' in pg.locator(".tcount, #tcount").first.inner_text() if pg.locator(".tcount, #tcount").count() else '10:30' in pg.evaluate("toolCountTxt()"),pg.evaluate("toolCountTxt()"))
+  pg.evaluate("cur.tools[2].life='45';renderRows();1");pg.wait_for_timeout(300)
+  ok("different life on the 2 operations: no red dot",pg.locator("#rows .tdot.bad").count()==0)
+  ok("PDF shows both lives",pg.evaluate("pdfRowsOf(cur)[0].life")=="60 / 45")
+  pg.click("[data-edm=pdf]");pg.wait_for_timeout(2500);pg.screenshot(path="/tmp/t2-pdf.png")
+  pg.click("[data-edm=excel]");pg.wait_for_timeout(2500);pg.screenshot(path="/tmp/t2-xl.png")
+  # 2. your own columns: "TEMP / MIN" in minutes and "DDV/P"
+  pg.click("[data-edm=saisie]");pg.wait_for_timeout(400)
+  pg.evaluate("""(()=>{const c=JSON.parse(JSON.stringify(cfgOf(cur)));c.hidden=[...new Set([...c.hidden,'op','time','life'])];c.extra=[...(c.extra||[]),{id:'tm',label:'TEMP / MIN'},{id:'dv',label:'DDV/P'},{id:'nt',label:'Remarque'}];cur.layoutData=c;delete cur.ops;
+    cur.tools=[{t:'T01',type:'FRAISE 2T',diameter:'12',ls:'40',holder:'FRETTE',code:'F1',x_tm:'5',x_dv:'60',x_nt:'A'},{t:'T05',type:'FORET',diameter:'8',ls:'50',holder:'MANDRIN',code:'D8',x_tm:'2'},{t:'T01',type:'FRAISE 2T',diameter:'12',ls:'40',holder:'FRETTE',code:'F1',x_tm:'3.5',x_dv:'40',x_nt:'A'}];edited();refreshCols(cur);renderEditor(cur);return 1})()""");pg.wait_for_timeout(1200)
+  print(pg.evaluate("[xKind('x_tm'),xKind('x_dv'),xKind('x_nt')]"))
+  ok("own columns recognised: TEMP / MIN = time, DDV/P = life, Remarque = tool",pg.evaluate("[xKind('x_tm'),xKind('x_dv'),xKind('x_nt')]")==["time","life",None])
+  ok("different times / lives on the 2 T01 lines: no red dot",pg.locator("#rows .tdot.bad").count()==0,pg.evaluate("[...document.querySelectorAll('#rows .tdot')].map(e=>e.title)"))
+  ok("nothing in Check about it",not any(("même outil" in x or "vide" in x) for x in pg.evaluate("ckIssues(cur).map(x=>x.txt)")),pg.evaluate("ckIssues(cur).map(x=>x.txt)"))
+  P=pg.evaluate("pdfRowsTot(cur).map(x=>[x.t,x.x_tm||'',x.x_dv||''])");print(P)
+  ok("PDF: own minutes added (8.5) and TOTAL 10.5",P[0][1]=="8.5" and P[-1]==["TOTAL","10.5",""],P)
+  X=pg.evaluate("xlRowsOf(cur).map(x=>[x.t,x.x_tm||''])");ok("Excel TOTAL 10.5",X[-1]==["TOTAL","10.5"],X)
+  ok("sheet count shows ⏱ 10.5","10.5" in pg.evaluate("toolCountTxt()"),pg.evaluate("toolCountTxt()"))
+  pg.evaluate("cur.tools[2].x_nt='B';renderRows();1");pg.wait_for_timeout(300)
+  ok("a real tool difference (own column Remarque) is still flagged",pg.locator("#rows .tdot.bad").count()==2)
+  pg.click("[data-edm=pdf]");pg.wait_for_timeout(2500);pg.screenshot(path="/tmp/t3-pdf.png")
+  pg.click("[data-edm=excel]");pg.wait_for_timeout(2500);pg.screenshot(path="/tmp/t3-xl.png")
+  ok("no errors",not errs,errs)
+  b.close()
+print("FAILED:",[n for n,c in R if not c])

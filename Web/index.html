@@ -3423,6 +3423,9 @@ function makePDF(data){
         txt(fit(v,w0-lw),x0+lw,yy)});SK=null;color(C.ink);mid=MID0;mid_=mid};
     let x=X0;const cx=[];COLW.forEach(w=>{cx.push(x);x+=w});const cxOf=k=>cx[KI[k]];
     const X_=k=>cx[KI[k]],W_=k=>COLW[KI[k]];
+    // the total line: a rule, TOTAL, and the sums under their columns
+    if(t._total){line(X0,y+0.35,X1,y+0.35,C.ink,0.5);font("BarlowB",9.5);color(C.ink);txt(String(t.t||"TOTAL").toUpperCase(),X_("t")+1.8,base(9.5),{cs:0.2});
+      Object.keys(t).forEach(k=>{if(k==="t"||k[0]==="_"||KI[k]==null)return;const v=clean(t[k]);if(!v)return;let f=9.6;font("MonoB",f);while(f>6&&tw(v)>W_(k)-3){f-=0.3;font("MonoB",f)}txt(v,X_(k)+1.6,base(9.6))});return}
     at("t");useK("t");color(C.ink);
     font("MonoB",9.5);txt(normT(t.t),X_("t")+1.8,base(9.5),{cs:-0.1});SK=null;under("t");
     // correctors: H on top, D below (the number only)
@@ -3773,7 +3776,7 @@ const artsOf=mid=>db.articles.filter(a=>a.machineId===mid);
 // the index list printed on the PDF: up to the index of this sheet, with the reason and who validated it
 function revRows(art){const L=ixVersions(art),cut=L.findIndex(V=>V.ix===(art.article&&art.article.index||""));const H=art.history||[];
   return(cut>=0?L.slice(0,cut+1):L).map(V=>{const h=H.find(h=>(h.act==="newindex"||h.act==="revert")&&h.ix===V.ix);return{ix:V.ix,d:V.ts?when(V.ts):"",why:h&&h.why||"",who:V.act==="validate"?V.who||"":""}})}
-const sheetData=art=>{const m=M(art.machineId),cfg=sheetCfg(art);return{revs:cfg.opt&&cfg.opt.revs?revRows(art).slice(-5):null,article:{...art.article,machine:m?(normCone(m.cone)&&m.abbr?`${m.abbr} · ${normCone(m.cone)} · ${m.name}`:mLabel(m)):clean(art.article?.machine)},tools:withLoc(pdfRowsOf(art),cfg),cols:printCfg(cfg,art),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}};
+const sheetData=art=>{const m=M(art.machineId),cfg=sheetCfg(art);return{revs:cfg.opt&&cfg.opt.revs?revRows(art).slice(-5):null,article:{...art.article,machine:m?(normCone(m.cone)&&m.abbr?`${m.abbr} · ${normCone(m.cone)} · ${m.name}`:mLabel(m)):clean(art.article?.machine)},tools:withLoc(pdfRowsTot(art),cfg),cols:printCfg(cfg,art),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}};
 function fileName(art,ext){const s=x=>String(x||"").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"_");const a=art.article||{};return `${t("filePrefix")}_${s(a.number)||"sheet"}${clean(a.phase)?"_"+s(a.phase):""}${a.index?"_"+s(a.index):""}.${ext}`}
 async function download(name,blob,kind){if(DESK)return desk.saveAs(name,blob,kind);const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return "downloads"}
 // the Excel tool sheet, described once (cells, styles, sizes) and drawn two ways:
@@ -3860,7 +3863,7 @@ function sheetModel(art){
     return{runs:R0.length?R0:[[" ",F(XL_SANS,8)]]}};
   const sCell=(k,last,z)=>st(`td_${k}_${last?1:0}${z?1:0}`,{f:F(XL_SANS,9),fill:z?ZEB:undefined,bd:{b:last?black:hair},h:k==="z"||k==="chk"?"center":"left",v:"center",wrap:1,ind:/^(type|holder|insert|x_)/.test(k)?1:0});
   const nT=tools.length,BL=O.blank||0;
-  tools.forEach((tl,i)=>{const rr=row(M.hs[i]||11.6),z=O.zebra&&i%2,last=i===nT-1&&!BL;KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,last,z),cell(tl,k)))});
+  tools.forEach((tl,i)=>{const rr=row(M.hs[i]||11.6),z=O.zebra&&i%2,last=i===nT-1&&!BL;KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,last,z),tl._total?(k==="t"?String(tl.t).toUpperCase():(clean(tl[k])||"")):cell(tl,k)))});
   for(let b=0;b<BL;b++){const rr=row(M.rh||11.6),z=O.zebra&&(nT+b)%2,last=b===BL-1;KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,last,z),""))}
   if(!nT&&!BL){const rr=row(11.6);KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,true,0),""))}
   // ---- the bottom block (revisions, notes, signatures) sits at the bottom of the last page, like the PDF
@@ -6553,7 +6556,7 @@ Object.assign(I18N.en,{getApp:"Get the app", getAppT:"Download the Windows insta
   demoBar:"Demo: made-up workshop with 20 machines and 500 articles. Changes stay in this browser only.", demoShort:"Made-up data", demoReset:"Reset the demo", demoResetQ:"Reset the demo data? Everything changed here is lost.", demoGo:"Real version"});
 Object.assign(I18N.fr,{getApp:"Télécharger l'app", getAppT:"Télécharger l’installateur Windows",
   demoBar:"Démo : atelier fictif de 20 machines et 500 articles. Vos changements restent dans ce navigateur.", demoShort:"Données fictives", demoReset:"Réinitialiser la démo", demoResetQ:"Réinitialiser les données de la démo ? Tout ce qui a été changé ici sera perdu.", demoGo:"Version réelle"});
-const APP_ZIP="BrocheStuff-Setup-2.28.1.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
+const APP_ZIP="BrocheStuff-Setup-2.28.2.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
 function appUrl(){
   // on the site (…/Web/ or …/Demo/) the program sits next door in …/App/; anywhere else, take it from the site
   if(/^https?:/.test(location.protocol)&&/\/(Web|Demo)\/(index\.html)?$/i.test(location.pathname))return new URL("../App/"+APP_ZIP,location.href).href;
@@ -7235,7 +7238,7 @@ Object.assign(I18N.en,{colOp:"Operation",colTime:"Time",colLife:"Tool life",fOp:
   nOps:n=>`${n} operation${n>1?"s":""}`,addOpT:"Add an operation for this tool (same T, tool data copied)",opGrp:(k,n)=>`${k} is used for ${n} operations: one line on the PDF`,
   opConf:(k,s)=>`${k}: not the same tool on every line (${s}). The PDF takes the first line.`,durBad:"Type a time like 12:30 (min:s) or 02:54:12 (h:min:s)",
   mSaisie:"Entry",mSaisieT:"Everything you type, one line per operation",mPdfT:"How the PDF shows it",mXlT:"How the Excel shows it",
-  mpGroup:"One line per tool: lines with the same T are combined (times and tool life added up)",mpOrder:"Order",mpOrderSaisie:"As typed",mpCols:"Columns",
+  mpGroup:"One line per tool: lines with the same T are combined (times added up; the tool life is the tool's, not added)",mpOrder:"Order",mpOrderSaisie:"As typed",mpCols:"Columns",
   mpPdfN:(t,o)=>`${t} tool${t>1?"s":""} on the PDF`+(o>t?` (from ${o} operations)`:""),mpConf:"Same T, different tool:",
   mxRows:"Lines",mxOps:"Every operation, with the total at the end",mxPdf:"One line per tool (like the PDF)",mxOrder:"Order",mxOrderSaisie:"As typed",mxOrderPdf:"Like the PDF",
   mxN:n=>`${n} line${n>1?"s":""} in the Excel`,opsBtn:"+ Operation columns",opsBtnT:"Show Operation, Time and Tool life on this sheet, to type one line per operation",opsOff:"Hide operation columns",
@@ -7244,7 +7247,7 @@ Object.assign(I18N.fr,{colOp:"Opération",colTime:"Temps",colLife:"Vie outil",fO
   nOps:n=>`${n} opération${n>1?"s":""}`,addOpT:"Ajouter une opération pour cet outil (même T, données de l’outil copiées)",opGrp:(k,n)=>`${k} sert à ${n} opérations : une seule ligne sur le PDF`,
   opConf:(k,s)=>`${k} : pas le même outil sur toutes les lignes (${s}). Le PDF prend la première ligne.`,durBad:"Tapez un temps comme 12:30 (min:s) ou 02:54:12 (h:min:s)",
   mSaisie:"Saisie",mSaisieT:"Tout ce que vous tapez, une ligne par opération",mPdfT:"Ce que montre le PDF",mXlT:"Ce que montre l’Excel",
-  mpGroup:"Une ligne par outil : les lignes avec le même T sont regroupées (temps et vie outil additionnés)",mpOrder:"Ordre",mpOrderSaisie:"Ordre de saisie",mpCols:"Colonnes",
+  mpGroup:"Une ligne par outil : les lignes avec le même T sont regroupées (temps additionnés ; la vie outil reste celle de l’outil)",mpOrder:"Ordre",mpOrderSaisie:"Ordre de saisie",mpCols:"Colonnes",
   mpPdfN:(t,o)=>`${t} outil${t>1?"s":""} sur le PDF`+(o>t?` (à partir de ${o} opérations)`:""),mpConf:"Même T, outil différent :",
   mxRows:"Lignes",mxOps:"Toutes les opérations, avec le total à la fin",mxPdf:"Une ligne par outil (comme le PDF)",mxOrder:"Ordre",mxOrderSaisie:"Ordre de saisie",mxOrderPdf:"Comme le PDF",
   mxN:n=>`${n} ligne${n>1?"s":""} dans l’Excel`,opsBtn:"+ Colonnes d’opération",opsBtnT:"Afficher Opération, Temps et Vie outil sur cette fiche, pour taper une ligne par opération",opsOff:"Masquer les colonnes d’opération",
@@ -7305,7 +7308,7 @@ function mpVal(x,k,cfg){if(k==="corr"){const h=corrV(x.corrH),d=corrV(x.corrD);r
   if(k==="ra")return raLabel(x.ra);return linesOf_(x[k]).join(" · ")}
 function drawModePanel(){const P=$("#modepanel");if(!P||!cur)return;P.hidden=edMode==="saisie";if(edMode==="saisie"){P.innerHTML="";return}
   const art=cur,pdf=edMode==="pdf",cfg=pdf?sheetCfg(art):cfgXlOf(art),keys=visCols(cfg).filter(k=>k!=="t"),on=k=>pdf?prOn(art,k):prOnX(art,k);
-  const rows=withLoc(pdf?pdfRowsOf(art):xlRowsOf(art),cfg),shown=keys.filter(on),nOps=realTools(art.tools).length,nT=opsGroups(art.tools).length,CF=opsConflicts(art.tools);
+  const rows=withLoc(pdf?pdfRowsTot(art):xlRowsOf(art),cfg),shown=keys.filter(on),nOps=realTools(art.tools).length,nT=opsGroups(art.tools).length,CF=opsConflicts(art.tools);
   const sortSel=(id,val,first)=>`<select id="${id}">${first}${Object.entries(t("sortBy")).map(([k,l])=>`<option value="${k}" ${val===k?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
   const set=pdf?`<div class="mpset"><label class="chk"><input type="checkbox" id="mp-group" ${art.pdfGroup!==false?"checked":""}> ${esc(t("mpGroup"))}</label>
       <label class="laysel"><span>${esc(t("mpOrder"))}</span>${sortSel("mp-sort",art.pdfSort||"",`<option value="">${esc(t("mpOrderSaisie"))}</option>`)}</label></div>`
@@ -8867,6 +8870,39 @@ function ttGive(){const tw=document.querySelector(".ed .tw"),tb=tw&&tw.querySele
   ths.filter(th=>/^(holder|insert|code|loc)$|^x_/.test(th.dataset.ck)).forEach(th=>{if(spare<10)return;const cur=Math.round(th.getBoundingClientRect().width),n=need(th);if(!n)return;
     const want=Math.min(CAP[th.dataset.ck]||200,n+22)-cur;if(want<=0)return;const g=Math.min(want,spare);th.style.width=(cur+g)+"px";spare-=g})}
 {const f0=ttFit;ttFit=function(){const r=f0.apply(this,arguments);try{ttGive()}catch(_){}return r}}
+
+/* ===================== 2.28.2 · tool times: added up on the PDF and the Excel, never an error between operations ===================== */
+Object.assign(I18N.fr,{tmTot:v=>`Temps total ${v}`,tmTotT:"Somme des temps de toutes les opérations de la fiche (PDF et Excel l’affichent en bas)"});
+Object.assign(I18N.en,{tmTot:v=>`Total time ${v}`,tmTotT:"Sum of the times of every operation of the sheet (PDF and Excel show it at the bottom)"});
+// your own columns: a title that means a time (Temps, Temp / min, Durée, Cycle, Time…) is a time of the operation;
+// a title that means tool life (Vie, DDV, Durée de vie, Life…) is the life of the tool. Neither is compared between lines with the same T.
+const tmNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+function xKind(k,cfg){if(k==="time")return"time";if(k==="life")return"life";if(!String(k).startsWith("x_"))return null;
+  let c=cfg;try{c=c||sheetCfg()}catch(_){}const x=((c&&c.extra)||[]).find(e=>xKey(e.id)===k);if(!x)return null;if(x.kind==="time"||x.kind==="life")return x.kind;if(x.kind==="tool")return null;
+  const L=tmNorm(x.label);if(/\bVIE\b|\bDDV\b|LIFE|USURE|WEAR|DUREE DE VIE/.test(L))return"life";if(/\bTEMPS?\b|\bTEMP\b|\bTIME\b|\bDUREE\b|\bCYCLE\b|\bMIN\b|\bMINUTES?\b|\bSEC\b|\bH\s*\/\s*PIECE/.test(L))return"time";return null}
+function xTimeKeys(cfg,kind){let c=cfg;try{c=c||sheetCfg()}catch(_){}return((c&&c.extra)||[]).map(e=>xKey(e.id)).filter(k=>xKind(k,c)===kind)}
+// a sum that keeps your way of writing: plain numbers stay numbers (minutes), 12:30 stays mm:ss
+function tmSum(vals){const L=vals.flatMap(v=>linesOf_(v)).map(clean).filter(Boolean);if(!L.length)return"";
+  if(L.every(v=>/^\d+([.,]\d+)?$/.test(v))){const n=L.reduce((a,v)=>a+parseFloat(v.replace(",",".")),0);return String(Math.round(n*100)/100).replace(".",L.some(v=>v.includes(","))?",":".")}
+  return durSum(L)}
+// the same tool used twice: its life is not added up (it's the same tool); different values are shown side by side
+function lifeOf(vals){const L=[...new Set(vals.map(v=>clean(v)).filter(Boolean))];return L.join(" / ")}
+// one line per tool (PDF): the times of its operations add up
+function opsMergeCfg(tools,cfg){const TK=["time",...xTimeKeys(cfg,"time")],LK=["life",...xTimeKeys(cfg,"life")];
+  return opsGroups(tools).map(g=>{if(g.length===1)return g[0];const r={...g[0]};g.slice(1).forEach(x=>Object.keys(x).forEach(f=>{if(!clean(r[f])&&clean(x[f]))r[f]=x[f]}));
+    TK.forEach(k=>{const v=tmSum(g.map(x=>x[k]));if(v)r[k]=v;else delete r[k]});LK.forEach(k=>{const v=lifeOf(g.map(x=>x[k]));if(v)r[k]=v;else delete r[k]});
+    r.op=[...new Set(g.map(x=>clean(x.op)).filter(Boolean))].join(" · ");return r})}
+opsMerge=function(tools){return opsMergeCfg(tools)};
+// the total line, at the bottom of the PDF and the Excel
+function tmTotal(rows,cfg){const TK=["time",...xTimeKeys(cfg,"time")],o={t:t("mTotal"),_total:1};let any=0;TK.forEach(k=>{const v=tmSum(rows.filter(x=>!x._total).map(x=>x[k]));if(v){o[k]=v;any=1}});return any?o:null}
+pdfRowsOf=function(art){let L=realTools(art.tools);const c=cfgOf(art);if(art.pdfGroup!==false)L=opsMergeCfg(L,c);return sortList(L,art.pdfSort)};
+xlRowsOf=function(art){const c=cfgXlOf(art);let L;if(art.xlRows==="pdf")L=pdfRowsOf(art);else{L=realTools(art.tools);if(art.xlSort==="pdf")L=sortList(L,art.pdfSort)}
+  const T=L.length?tmTotal(L,c):null;return T?[...L,T]:L};
+const pdfRowsTot=art=>{const L=pdfRowsOf(art),T=L.length?tmTotal(L,cfgOf(art)):null;return T?[...L,T]:L};
+// the sheet shows its total time next to the tool count
+{const c0=toolCountTxt;toolCountTxt=function(){const s=c0.apply(this,arguments);try{const T=tmTotal(realTools(cur.tools),sheetCfg());const v=T&&(T.time||Object.entries(T).find(([k])=>k.startsWith("x_"))?.[1]);if(v)return s+" · ⏱ "+v}catch(_){}return s}}
+// a repeated T: the time and life boxes (yours too) belong to each operation, they are never reported as "not the same tool"
+{const f0=rpFields;rpFields=function(L){return f0.apply(this,arguments).filter(k=>!xKind(k))}}
 
 </script>
 </body></html>
