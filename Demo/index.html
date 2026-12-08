@@ -2413,6 +2413,14 @@ html.at .cki{border-radius:2px}
 /* without the preview, a wide screen gives the table more room (holders and types no longer cut) */
 .ed.nopv .form{max-width:var(--pagew,clamp(1440px,86vw,2050px))}
 .ed .form>.guidefoot{padding:18px 0 4px}
+/* 2.28.3: phase time / article time */
+.ptbox{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ptbox .ptrow{display:flex;gap:6px;align-items:stretch}
+.ptbox .ptrow input{flex:1;font-family:var(--mono,monospace);font-weight:600;letter-spacing:.02em}
+.ptbox small{display:block;margin-top:3px;font-size:12px;font-weight:500;text-transform:none;letter-spacing:0}
+.ptbox input.bad{outline:2px solid var(--red);outline-offset:-2px}
+@media (max-width:760px){.ptbox{grid-template-columns:1fr}}
+.ptbox input::placeholder{color:var(--mid,#888);opacity:.75}
 </style></head>
 <body>
 <script>try{if(localStorage.getItem("bs.skin")!=="classic")document.documentElement.classList.add("at")}catch(e){document.documentElement.classList.add("at")}</script>
@@ -6556,7 +6564,7 @@ Object.assign(I18N.en,{getApp:"Get the app", getAppT:"Download the Windows insta
   demoBar:"Demo: made-up workshop with 20 machines and 500 articles. Changes stay in this browser only.", demoShort:"Made-up data", demoReset:"Reset the demo", demoResetQ:"Reset the demo data? Everything changed here is lost.", demoGo:"Real version"});
 Object.assign(I18N.fr,{getApp:"Télécharger l'app", getAppT:"Télécharger l’installateur Windows",
   demoBar:"Démo : atelier fictif de 20 machines et 500 articles. Vos changements restent dans ce navigateur.", demoShort:"Données fictives", demoReset:"Réinitialiser la démo", demoResetQ:"Réinitialiser les données de la démo ? Tout ce qui a été changé ici sera perdu.", demoGo:"Version réelle"});
-const APP_ZIP="BrocheStuff-Setup-2.28.2.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
+const APP_ZIP="BrocheStuff-Setup-2.28.3.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
 function appUrl(){
   // on the site (…/Web/ or …/Demo/) the program sits next door in …/App/; anywhere else, take it from the site
   if(/^https?:/.test(location.protocol)&&/\/(Web|Demo)\/(index\.html)?$/i.test(location.pathname))return new URL("../App/"+APP_ZIP,location.href).href;
@@ -7259,7 +7267,7 @@ const OPK=["op","time","life"],IDK=["type","diameter","ra","insert","ls","oal","
 // times: 12:30 = 12 min 30 s, 02:54:12 = 2 h 54 min 12 s, a plain number = minutes
 const durS=v=>{v=clean(v).replace(",",".");if(!v)return null;let m=v.match(/^(\d+):(\d{1,2}):(\d{1,2})$/);if(m)return +m[1]*3600+ +m[2]*60+ +m[3];
   m=v.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];m=v.match(/^\d+(\.\d+)?$/);if(m)return Math.round(parseFloat(v)*60);return null};
-const durF=s=>{if(s==null)return "";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,"0");return h?`${p(h)}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`};
+const durF=s=>{if(s==null)return "";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,"0");return `${p(h)}:${p(m)}:${p(x)}`};
 const durSum=vals=>{let tot=0,any=0;vals.forEach(v=>linesOf_(v).forEach(l=>{const s=durS(l);if(s!=null){tot+=s;any=1}}));return any?durF(tot):""};
 // lines with the same T are one tool
 function opsGroups(tools){const G=[],by=new Map();realTools(tools).forEach(x=>{const k=clean(x.t)?normT(x.t):"";if(!k){G.push([x]);return}if(by.has(k))by.get(k).push(x);else{const g=[x];by.set(k,g);G.push(g)}});return G}
@@ -8898,11 +8906,51 @@ function tmTotal(rows,cfg){const TK=["time",...xTimeKeys(cfg,"time")],o={t:t("mT
 pdfRowsOf=function(art){let L=realTools(art.tools);const c=cfgOf(art);if(art.pdfGroup!==false)L=opsMergeCfg(L,c);return sortList(L,art.pdfSort)};
 xlRowsOf=function(art){const c=cfgXlOf(art);let L;if(art.xlRows==="pdf")L=pdfRowsOf(art);else{L=realTools(art.tools);if(art.xlSort==="pdf")L=sortList(L,art.pdfSort)}
   const T=L.length?tmTotal(L,c):null;return T?[...L,T]:L};
-const pdfRowsTot=art=>{const L=pdfRowsOf(art),T=L.length?tmTotal(L,cfgOf(art)):null;return T?[...L,T]:L};
+const pdfRowsTot=art=>pdfRowsOf(art);   // 2.28.3: no total line on the PDF
 // the sheet shows its total time next to the tool count
 {const c0=toolCountTxt;toolCountTxt=function(){const s=c0.apply(this,arguments);try{const T=tmTotal(realTools(cur.tools),sheetCfg());const v=T&&(T.time||Object.entries(T).find(([k])=>k.startsWith("x_"))?.[1]);if(v)return s+" · ⏱ "+v}catch(_){}return s}}
 // a repeated T: the time and life boxes (yours too) belong to each operation, they are never reported as "not the same tool"
 {const f0=rpFields;rpFields=function(L){return f0.apply(this,arguments).filter(k=>!xKind(k))}}
+
+/* ===================== 2.28.3 · one time format, no total on the PDF, phase time and article time at the top ===================== */
+Object.assign(I18N.fr,{ptT:"Temps de la phase",ptH:"tapé à la main",ptAuto:v=>`Somme des outils : ${v}`,ptUse:"Reprendre la somme des outils",ptTot:"Temps total de l’article",ptTotH:"toutes les phases",
+  ptTotAuto:v=>`Somme des phases : ${v}`,ptPh:(p,v)=>`Ph. ${p} : ${v}`,ptBad:"Tapez un temps comme 01:25:00 (h:min:s), 12:30 (min:s) ou 90 (minutes)",ptPhNone:"—"});
+Object.assign(I18N.en,{ptT:"Phase time",ptH:"typed by hand",ptAuto:v=>`Sum of the tools: ${v}`,ptUse:"Take the sum of the tools",ptTot:"Total article time",ptTotH:"all phases",
+  ptTotAuto:v=>`Sum of the phases: ${v}`,ptPh:(p,v)=>`Ph. ${p}: ${v}`,ptBad:"Type a time like 01:25:00 (h:min:s), 12:30 (min:s) or 90 (minutes)",ptPhNone:"—"});
+// the sum of a sheet's operation times, and its phase time (typed, or else that sum)
+function toolTimeOf(a){try{const T=tmTotal(realTools(a.tools),cfgOf(a));return T?(T.time||""):""}catch(_){return durSum(realTools(a.tools).map(x=>x.time))}}
+const phaseTimeOf=a=>clean(a.article&&a.article.ptime)||toolTimeOf(a);
+// the article's total time: shared by every phase (like the note); typed, or else the sum of the phases
+const artTime=a=>{const k=numKey(a);return k&&(db.artTimes||[]).find(n=>n.num===k)||null};
+function setArtTime(a,v){const k=numKey(a);if(!k)return;db.artTimes=db.artTimes||[];const n=db.artTimes.find(x=>x.num===k);v=clean(v);if(!v){db.artTimes=db.artTimes.filter(x=>x!==n);return}
+  if(n)Object.assign(n,{v,ts:Date.now(),who:USER||""});else db.artTimes.push({num:k,v,ts:Date.now(),who:USER||""})}
+const phasesSum=a=>durSum(phasesOf(a).map(phaseTimeOf));
+// typing a time: always written h:min:s
+function tmFix(el){const v=clean(el.value);if(!v){el.classList.remove("bad");el.title="";return""}const s=durS(v);el.classList.toggle("bad",s==null);el.title=s==null?t("ptBad"):"";if(s==null)return null;const f=durF(s);if(f!==v)el.value=f;return f}
+function ptBox(){if(!cur||$("#ptbox"))return;const anchor=$("#a-material")&&$("#a-material").closest("label");if(!anchor)return;
+  const ro=asmLocked(cur)||!can("article"),ph=phasesOf(cur),multi=ph.length>1,box=document.createElement("div");box.className="c6 ptbox";box.id="ptbox";
+  box.innerHTML=`<label class="f">${esc(t("ptT"))}<span class="ptrow"><input id="a-ptime" class="m" autocomplete="off" placeholder="00:00:00" ${ro?"disabled":""}>${ro?"":`<button type="button" class="btn sm ghost" id="pt-use" title="${esc(t("ptUse"))}">Σ</button>`}</span><small class="dim" id="pt-auto"></small></label>
+    <label class="f">${esc(t("ptTot"))}<span class="ptrow"><input id="a-ttime" class="m" autocomplete="off" placeholder="00:00:00" ${ro||!numKey(cur)?"disabled":""}></span><small class="dim" id="tt-auto"></small></label>`;
+  anchor.after(box);ptDraw();
+  const pi=$("#a-ptime"),ti=$("#a-ttime");
+  if(pi&&!ro){pi.addEventListener("change",()=>{const f=tmFix(pi);if(f===null)return;const A=cur;A.article.ptime=f||"";if(!f)delete A.article.ptime;edited();ptDraw()});
+    $("#pt-use").onclick=()=>{const v=toolTimeOf(cur);pi.value=v;pi.dispatchEvent(new Event("change"))}}
+  if(ti&&!ti.disabled){ti.addEventListener("change",()=>{const f=tmFix(ti);if(f===null)return;setArtTime(cur,f);saveDB();ptDraw()})}}
+function ptDraw(){if(!cur)return;const pi=$("#a-ptime"),ti=$("#a-ttime");if(!pi)return;const auto=toolTimeOf(cur);
+  if(document.activeElement!==pi)pi.value=clean(cur.article.ptime);pi.placeholder=auto||"00:00:00";$("#pt-auto").textContent=auto?t("ptAuto",auto):"";
+  const at=artTime(cur),sum=phasesSum(cur),ph=phasesOf(cur);if(ti&&document.activeElement!==ti)ti.value=at?at.v:"";if(ti)ti.placeholder=sum||"00:00:00";
+  $("#tt-auto").textContent=ph.length>1?ph.map(a=>t("ptPh",phOf(a)||"?",phaseTimeOf(a)||t("ptPhNone"))).join(" · "):(sum?t("ptTotAuto",sum):"")}
+{const r0=renderEditor;renderEditor=function(){r0.apply(this,arguments);try{ptBox()}catch(e){console.error(e)}}}
+{const e0=edited;edited=function(){const r=e0.apply(this,arguments);try{clearTimeout(ptDraw.t);ptDraw.t=setTimeout(ptDraw,400)}catch(_){}return r}}
+// the PDF: each tool keeps its own time, but no total line (the total is on the Excel and at the top of the sheet)
+// once: the times already typed are written the same way (h:min:s); validated sheets keep what was signed
+{const b0=asmBoot;asmBoot=function(){b0.apply(this,arguments);try{if(db&&Array.isArray(db.articles)&&!db.tm283){db.tm283=1;
+  db.articles.forEach(a=>{if(asmLocked(a)||!Array.isArray(a.tools))return;let cfg=null;try{cfg=cfgOf(a)}catch(_){}const keys=["time",...xTimeKeys(cfg,"time")];
+    a.tools.forEach(x=>{keys.forEach(k=>{const v=clean(x[k]);if(!v||(k!=="time"&&!v.includes(":")))return;const L=linesOf_(v).map(l=>{const s=durS(l);return s==null?l:durF(s)});const nv=L.join("\n");if(nv!==x[k])x[k]=nv});
+      const lv=clean(x.life);if(lv&&lv.includes(":")){const s=durS(lv);if(s!=null)x.life=durF(s)}})});saveDB()}}catch(e){console.error(e)}}}
+// your own time columns: a time typed with ":" is written h:min:s too (plain minutes stay as you typed them)
+document.addEventListener("change",e=>{const i=e.target;if(!i||!i.matches||!i.matches('#rows input[data-k^="x_"]'))return;if(xKind(i.dataset.k)!=="time")return;const v=clean(i.value);if(!v.includes(":"))return;
+  const s=durS(v);i.classList.toggle("bad",s==null);if(s!=null&&durF(s)!==v){i.value=durF(s);i.dispatchEvent(new Event("input",{bubbles:true}))}},true);
 
 </script>
 </body></html>
