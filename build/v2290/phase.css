@@ -1,0 +1,7 @@
+.mgl{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.mgi{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--hair,#e5e5e5);background:var(--paper,#fff);font-size:13.5px;cursor:pointer;flex-wrap:wrap}
+.mgi b{font-family:var(--mono,monospace)}
+.mgi em{font-style:normal;color:#b45309;font-size:12px}
+.mgbar{display:flex;gap:12px;align-items:center;padding:9px 12px;margin:0 0 12px;border:1px solid #d97706;background:rgba(217,119,6,.08);font-size:13.5px}
+.mgbar span{flex:1}
+.mgnote{margin:4px 0 0;padding:8px 10px;border-left:3px solid #2563eb;background:rgba(37,99,235,.06)}
