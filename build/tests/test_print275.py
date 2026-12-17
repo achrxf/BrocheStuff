@@ -8,7 +8,7 @@ with sync_playwright() as p:
   m=pg.evaluate("db.machines.find(x=>x.abbr==='H1').id")
   pg.evaluate(f"location.hash='#m-{m}'");pg.wait_for_timeout(900);pg.click("#newa");pg.wait_for_timeout(1200)
   with pg.expect_file_chooser() as fc:pg.click("#b-ncimp")
-  fc.value.set_files("nc/bride.nc");pg.wait_for_timeout(1200);pg.click("#d-imp");pg.wait_for_timeout(1500)
+  fc.value.set_files("nc/bride.nc");pg.wait_for_timeout(1200);pg.click("#rp-go");pg.wait_for_timeout(1500)
   pg.evaluate("(()=>{window.__pr=[];printHTML=async(h,l)=>{window.__pr.push({body:h.body,css:h.css,l})};return 1})()")
   mode=lambda:pg.locator("#b-print .pmode").inner_text()
   pg.click("[data-edm=saisie]");pg.wait_for_timeout(400)

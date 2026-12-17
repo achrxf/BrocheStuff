@@ -6,7 +6,7 @@ Tool lists, tool crib and holders for a CNC machining shop: every machine, its a
 |---|---|---|
 | **Web** | [achrxf.github.io/BrocheStuff/Web](https://achrxf.github.io/BrocheStuff/Web/) | The program in the browser. Starts empty; your data stays in your browser. |
 | **Demo** | [achrxf.github.io/BrocheStuff/Demo](https://achrxf.github.io/BrocheStuff/Demo/) | The same program filled with a made-up workshop, with a step-by-step tutorial (French / English) linked at the bottom of every page: 20 machines (3, 4 and 5 axes; BT30 / BT40 / BT50 / HSK63), 500 articles, ~500 tool codes, ~130 holders and a month of stock moves. |
-| **App** | [App/BrocheStuff-Setup-2.29.0.exe](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-2.29.0.exe) | The Windows program (10/11, 64-bit) with sign-in accounts and a shared data folder. Run the installer (no admin rights needed), then open BrocheStuff from the Start menu; first sign-in **admin / admin**. Portable version: [BrocheStuff-Windows.zip](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Windows.zip). See [`App/README.txt`](App/README.txt). |
+| **App** | [App/BrocheStuff-Setup-2.30.0.exe](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-2.30.0.exe) | The Windows program (10/11, 64-bit) with sign-in accounts and a shared data folder. Run the installer (no admin rights needed), then open BrocheStuff from the Start menu; first sign-in **admin / admin**. Portable version: [BrocheStuff-Windows.zip](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Windows.zip). See [`App/README.txt`](App/README.txt). |
 
 The web version has a **Download the app** button at the top right. The demo stands on its own: it has no link to the real version and no download, so it can be shared safely.
 
@@ -15,7 +15,7 @@ The web version has a **Download the app** button at the top right. The demo sta
 ```
 Web/   index.html   the web version (one file, works offline once opened)
 Demo/  index.html   the web version with demo data (kept apart from your real data)
-App/   BrocheStuff-Setup-2.29.0.exe (installer), BrocheStuff-Windows.zip (portable), README.txt, FOR_IT.txt, checksums
+App/   BrocheStuff-Setup-2.30.0.exe (installer), BrocheStuff-Windows.zip (portable), README.txt, FOR_IT.txt, checksums
 ```
 
 ## What it does
@@ -39,6 +39,8 @@ App/   BrocheStuff-Setup-2.29.0.exe (installer), BrocheStuff-Windows.zip (portab
 **Repeated T, every box compared.** The dot next to a repeated T is blue (same tool), orange (boxes empty on some lines) or red (different values, with the values in the tooltip). Click it: a window shows the lines side by side, you pick the right value per box, and every line gets it (Undo in the message).
 
 **Check the sheet.** A button above the table counts what is missing or wrong — sheet info, missing boxes, repeated T that differ, rows that no longer match their assembly, holders with the wrong cone for the machine, codes not in the crib, rows identical to an assembly but not linked — each with “Go there” or the fix. The validation window shows it too.
+
+**Reading several programs (2.30).** “Lire un programme” takes several files at once. A window lists the programs in order (O-number order, arrows to change it) and previews every line: new tool, same tool as line N (a repeat), info taken from the sheet, or ⚠ same T but another tool. In a filled sheet, “Add to the sheet” keeps what is there and replaces a program read again in place; “Rebuild the sheet” follows the programs exactly and keeps what you typed per T. Each line carries its program: P1/P2/P3 chips and a legend above the table (click to show one program), the program on each operation in the Excel, one line per tool on the PDF. Sort → “Order of operations (programs)” puts the lines back in program order. The reader now gives each comment to the tool change that follows it and reads Ø/R from the tool descriptions (D50, D8.5, M10, R0.5, 90°).
 
 **One sheet per machine (2.29).** Phases of an article that run on the same machine share one tool sheet (Phase “10, 20”): the tools are not repeated on the PDF, the Excel keeps every operation tagged with its phase (Ph.10, Ph.20). A new phase on a machine that already has the article's sheet joins it, unless you tick “Make a separate sheet anyway”. A phase on another machine keeps its own sheet. After the update, BrocheStuff offers to merge the existing phases that share a machine (validated ones unticked by default, they would need validating again), with Undo.
 
@@ -108,7 +110,7 @@ BrocheStuff regroupe les machines CNC, leurs articles et leurs outils, produit u
 
 - **Web** : https://achrxf.github.io/BrocheStuff/Web/ — le programme dans le navigateur, vide au départ.
 - **Démo** : https://achrxf.github.io/BrocheStuff/Demo/ — atelier fictif de 20 machines et 500 articles.
-- **Programme Windows** : [App/BrocheStuff-Setup-2.29.0.exe](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-2.29.0.exe) — installez-le (sans droits administrateur), ouvrez BrocheStuff depuis le menu Démarrer, première connexion **admin / admin**. Comptes par personne, dossier de données partagé en réseau, page Administration, démo intégrée (voir `README.txt`).
+- **Programme Windows** : [App/BrocheStuff-Setup-2.30.0.exe](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-2.30.0.exe) — installez-le (sans droits administrateur), ouvrez BrocheStuff depuis le menu Démarrer, première connexion **admin / admin**. Comptes par personne, dossier de données partagé en réseau, page Administration, démo intégrée (voir `README.txt`).
 
 Au démarrage, choisissez votre service : Préparateur méthode, Préparateur outil, Production, ou Accès admin. Les données restent sur l'ordinateur qui les utilise (navigateur, ou `Documents\BrocheStuff` pour le programme). **Sauvegarder / Restaurer** pour les déplacer ; une copie automatique est gardée toutes les 5 minutes.
 

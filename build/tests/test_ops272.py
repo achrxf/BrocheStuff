@@ -11,7 +11,7 @@ with sync_playwright() as p:
   btn=lambda:pg.locator("#b-ops").inner_text()
   ok("new sheet: no operation column",not hasop())
   with pg.expect_file_chooser() as fc:pg.click("#b-ncimp")
-  fc.value.set_files("nc/bride.nc");pg.wait_for_timeout(1200);pg.click("#d-imp");pg.wait_for_timeout(1500)
+  fc.value.set_files("nc/bride.nc");pg.wait_for_timeout(1200);pg.click("#rp-go");pg.wait_for_timeout(1500)
   ok("after a program: no operation column (2.27.3)",not hasop() and btn().startswith("+"),btn())
   ok("operation names kept in the sheet",pg.evaluate("cur.tools[1].op")=="CONTOURNAGE EBAUCHE")
   ok("header switch next to Masquer le schéma",pg.locator("#b-ops2").is_visible() and pg.evaluate("document.querySelector('#b-ops2').nextElementSibling.id")=="b-tdtog")
@@ -32,7 +32,7 @@ with sync_playwright() as p:
   # a program saved in Windows text (not UTF-8)
   pg.evaluate(f"location.hash='#m-{m}'");pg.wait_for_timeout(900);pg.click("#newa");pg.wait_for_timeout(1200)
   with pg.expect_file_chooser() as fc:pg.click("#b-ncimp")
-  fc.value.set_files("nc/latin.nc");pg.wait_for_timeout(1200);pg.click("#d-imp");pg.wait_for_timeout(1500)
+  fc.value.set_files("nc/latin.nc");pg.wait_for_timeout(1200);pg.click("#rp-go");pg.wait_for_timeout(1500)
   got=pg.evaluate("realTools(cur.tools).map(x=>[x.t,x.op||'',x.type||''])")
   ok("Windows-text program: 3 lines, accents right",[x[0] for x in got]==["T19","T01","T19"] and "\ufffd" not in str(got) and "ÉTAGÉ" in str(got),got)
   # old sheets that got ops:true by themselves lose it once
