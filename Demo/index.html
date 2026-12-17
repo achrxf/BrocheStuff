@@ -2545,6 +2545,45 @@ html.at .cki{border-radius:2px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nrcode .nl.cmt .tx{color:#6fd39b}:root:not([data-theme="light"]) .nrcode .nl.hdr .tx{color:#8fb4ff}:root:not([data-theme="light"]) .nrb.d{background:#1e3a8a;color:#dbeafe}:root:not([data-theme="light"]) .nrb.o{background:#7c2d12;color:#ffedd5}:root:not([data-theme="light"]) .nrb.call{background:#94a3b8;color:#0f172a}:root:not([data-theme="light"]) .nrcode .nl.hot:not(.call){background:rgba(250,204,21,.13)}:root:not([data-theme="light"]) .nrcode .nl.call{background:rgba(148,163,184,.14)}}
 :root[data-theme="dark"] .nrcode .nl.ign .tx{color:var(--mid,#999);text-decoration-color:rgba(255,255,255,.35)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nrcode .nl.ign .tx{color:var(--mid,#999);text-decoration-color:rgba(255,255,255,.35)}}
+/* 2.32: the grips that widen the table / the preview are easy to see */
+.sgrip::after,.wgrip::after{width:6px;height:72px;margin-top:-36px;left:2px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.75) 0 2px,transparent 2px 5px);box-shadow:0 0 0 1px rgba(0,0,0,.25);border-radius:3px}
+.wgrip::after{background:repeating-linear-gradient(180deg,var(--soft) 0 2px,transparent 2px 5px);box-shadow:none}
+.sgrip:hover::after,.wgrip:hover::after,body.resizing .sgrip::after,body.resizing .wgrip::after{background:var(--red,#9E0F12);box-shadow:none}
+/* 2.32: tool bar in labelled groups */
+.rowbar .rbgroups{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.rbx{border:1px solid var(--hair);border-radius:8px;padding:7px 10px 9px;background:var(--fill);flex:1 1 auto;min-width:0}
+.rbx h5{margin:0 0 6px;font:700 10.5px var(--display6,inherit);letter-spacing:.14em;text-transform:uppercase;color:var(--mid)}
+.rbxb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rbx[data-g="gFill"] #b-add{font-weight:700}
+.segd{display:inline-flex;align-items:center;border:1px solid var(--line2,var(--hair));border-radius:6px;overflow:hidden;background:var(--paper);height:34px}
+.segd span{font-size:12px;color:var(--mid);padding:0 8px}
+.segd button{border:0;border-left:1px solid var(--hair);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;padding:0 10px;height:100%;cursor:pointer}
+.segd button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+/* 2.32: compact rows */
+.ed.dense .tt td{padding-top:1px;padding-bottom:1px}
+.ed.dense .tt td input{padding-top:2px;padding-bottom:2px;font-size:12.8px;min-height:0}
+.ed.dense .tt td.mlc input.ml2{margin-top:0}
+.ed.dense .tt tbody tr td.act button{padding:0 4px}
+/* 2.32: crib finder in an empty code cell */
+.tt td.codecell .cribbtn{position:absolute;right:3px;top:7px;display:inline-flex;align-items:center;gap:2px;border:1px solid var(--red,#9e0f12);background:var(--paper);color:var(--red,#9e0f12);border-radius:10px;font:700 11px var(--mono);padding:1px 6px 1px 4px;cursor:pointer;z-index:2;line-height:1.4}
+.tt td.codecell .cribbtn svg{width:11px;height:11px}
+.tt td.codecell .cribbtn:hover{background:var(--red,#9e0f12);color:#fff}
+.tt td.codecell.hascrib .sdot{display:none}
+.tt td.codecell.hascrib input{padding-right:44px}
+.cribt{width:100%;border-collapse:collapse;font-size:13px}
+.cribt th{text-align:left;font-size:11px;color:var(--mid);padding:6px 8px;border-bottom:1px solid var(--line2,var(--hair));text-transform:uppercase;letter-spacing:.06em}
+.cribt td{padding:7px 8px;border-bottom:1px solid var(--hair)}
+.cribt tr[data-code]{cursor:pointer}
+.cribt tr[data-code]:hover td{background:var(--rowhover,rgba(158,15,18,.05))}
+.cribex{font:700 10px var(--mono);background:#dcfce7;color:#166534;border-radius:3px;padding:1px 5px;margin-left:4px}
+.cribsk{display:inline-block;min-width:24px;text-align:center;font:700 11px var(--mono);border:1px solid;border-radius:3px;padding:0 4px}
+.cribsk.s-ok{color:#15803d}.cribsk.s-low{color:#b45309}.cribsk.s-out{color:var(--red,#b91c1c)}.cribsk.s-none,.cribsk.s-new{color:var(--soft)}
+.ed.dense td.corrcell input{padding-top:0!important;padding-bottom:0!important;font-size:12px!important;line-height:1.25}
+.ed.dense td.corrcell label{line-height:1.2}
+.ed.dense .tt td.mlc input{line-height:1.25}
+.ed.dense .loctag{font-size:10px;padding:0 4px;min-height:0;line-height:1.5;margin-top:0}
+.ed.dense .loctag svg{width:9px;height:9px}
+.cribmore{margin-top:10px}
 </style></head>
 <body>
 <script>try{if(localStorage.getItem("bs.skin")!=="classic")document.documentElement.classList.add("at")}catch(e){document.documentElement.classList.add("at")}</script>
@@ -6688,7 +6727,7 @@ Object.assign(I18N.en,{getApp:"Get the app", getAppT:"Download the Windows insta
   demoBar:"Demo: made-up workshop with 20 machines and 500 articles. Changes stay in this browser only.", demoShort:"Made-up data", demoReset:"Reset the demo", demoResetQ:"Reset the demo data? Everything changed here is lost.", demoGo:"Real version"});
 Object.assign(I18N.fr,{getApp:"Télécharger l'app", getAppT:"Télécharger l’installateur Windows",
   demoBar:"Démo : atelier fictif de 20 machines et 500 articles. Vos changements restent dans ce navigateur.", demoShort:"Données fictives", demoReset:"Réinitialiser la démo", demoResetQ:"Réinitialiser les données de la démo ? Tout ce qui a été changé ici sera perdu.", demoGo:"Version réelle"});
-const APP_ZIP="BrocheStuff-Setup-2.31.0.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
+const APP_ZIP="BrocheStuff-Setup-2.32.0.exe",SITE="https://achrxf.github.io/BrocheStuff/",REPO="https://github.com/achrxf/BrocheStuff";
 function appUrl(){
   // on the site (…/Web/ or …/Demo/) the program sits next door in …/App/; anywhere else, take it from the site
   if(/^https?:/.test(location.protocol)&&/\/(Web|Demo)\/(index\.html)?$/i.test(location.pathname))return new URL("../App/"+APP_ZIP,location.href).href;
@@ -7629,7 +7668,7 @@ function newIndexArticle(){
   let nx=nextIndex(old||"@");if(!old)nx="A";while(used.has(nx)&&nx!==nextIndex(nx))nx=nextIndex(nx);
   dialog(esc(t("newIndex")),`<p style="margin:0">${esc(t("newIndexQ",old||"—",nx))}</p>${phasesOf(cur).length>1?`<p class="warnline" style="margin:6px 0 0">${esc(t("ixOtherPh",phasesOf(cur).filter(x=>x!==cur).map(x=>(phOf(x)?t("phaseS")+" "+phOf(x)+" · ":"")+mShort(M(x.machineId))).join(", ")))}</p>`:""}<label class="f" style="margin-top:10px">${esc(rules().reason?t("ixWhyReq"):t("ixWhy"))}<input id="ix-why" maxlength="160"></label>${clean(a.approvedBy)?`<p class="note" style="margin:6px 0 0">${esc(t("ixApprClr"))}</p>`:""}`,`<button class="btn ghost" id="d-cancel">${esc(t("cancel"))}</button><button class="btn red" id="d-ok">${esc(t("newIndex"))} ${esc(nx)}</button>`);
   $("#d-cancel").onclick=closeDlg;
-  $("#d-ok").onclick=()=>{if(!(cur.history||[]).some(h=>h.act==="validate"&&h.ix===old))addHist(cur,"archive",{ix:old,snap:snapOf(cur)});
+  $("#d-ok").onclick=()=>{if(!(cur.history||[]).some(h=>h.act==="validate"&&h.ix===old&&h.snap))addHist(cur,"archive",{ix:old,snap:snapOf(cur)});
     const why=clean($("#ix-why").value);if(rules().reason&&!why){$("#ix-why").focus();toast(t("ruleReasonNo"));return}a.index=nx;a.date=today();a.approvedBy="";cur.status="progress";cur.validated=null;addHist(cur,"newindex",{ix:nx,from:old,...(why?{why}:{})});cur.updatedAt=Date.now();saveDB();closeDlg();render();toast(t("hNewIndex",nx))};
 }
 function reopenArticle(){if(!hasRight("devalidate")){toast(t("noRight"));return}const b=$("#b-reopen");if(b&&!b.classList.contains("armed")){arm(b,()=>{},t("reopenQ2"));toast(t("reopenQ"));return}cur.status="progress";cur.validated=null;addHist(cur,"reopen",{ix:cur.article.index||""});cur.updatedAt=Date.now();saveDB();render()}
@@ -9649,6 +9688,104 @@ function rpChips(){if(!cur)return;const P=rpProgsOf(cur),host=$("#rows");if(!hos
 function pgAddLabel(){const b=$("#b-add");if(!b||!cur)return;const p=pgSelOf(),n=p?rpProgsOf(cur).indexOf(p)+1:0;b.textContent=n?t("addToProg",n):t("addTool");b.title=n?t("addToProgT",p):"";b.classList.toggle("pgadd",!!n)}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pgl]");if(!b||!cur)return;e.stopImmediatePropagation();const p=b.dataset.pgl;
   pgSel=pgSel===p?null:p;pgSelA=cur;rpChips();const f=pgSel&&document.querySelector(`#rows tr[data-prog="${CSS.escape(p)}"]`);if(f)f.scrollIntoView({behavior:"smooth",block:"center"})},true);
+
+/* ===================== 2.32.0 · the methods side, nicer to work in: split you can drag, tidy tool bar, compact rows, codes found in the crib ===================== */
+Object.assign(I18N.fr,{
+  gFill:"Remplir",gOrg:"Organiser",gLay:"Mise en page",gShop:"Atelier",
+  dens:"Lignes",densC:"Confortables",densD:"Compactes",densT:"Hauteur des lignes du tableau (gardée sur ce poste)",
+  colsBtn2:"⚙ Colonnes et titres",
+  npCell:"Pas sur le PDF ni l’Excel (case décochée au-dessus de la colonne)",
+  cribN:n=>`${n}`,cribT:(n,d)=>`${n} ${pl(n,"outil du magasin correspond","outils du magasin correspondent")} (${d}) : cliquez pour choisir`,
+  cribTitle:(T,d)=>`Choisir le code de ${T} · ${d}`,cribIntro:"Outils du magasin du même type et du même Ø. Le code choisi remplit la ligne (R, Z, LS…) comme si vous l’aviez tapé.",
+  cribExact:"Même R",cribPick:"Choisir",cribCols:["Code","Type","Ø","R / ∠","Z","Longueur","Emplacement","Stock",""],cribNone:"Aucun outil du magasin ne correspond.",
+  cribDone:(T,c)=>`${T} : code ${c}`,cribMore:n=>`Voir aussi les autres R (${n})`,colsBtn:"⚙ Colonnes et titres",cribCk:n=>`Choisir dans le magasin (${n})`,codeMiss:"Code manquant"});
+Object.assign(I18N.en,{
+  gFill:"Fill in",gOrg:"Organise",gLay:"Layout",gShop:"Shop floor",
+  dens:"Rows",densC:"Comfortable",densD:"Compact",densT:"Height of the table rows (kept on this computer)",
+  colsBtn2:"⚙ Columns and titles",
+  npCell:"Not on the PDF or the Excel (box unticked above the column)",
+  cribN:n=>`${n}`,cribT:(n,d)=>`${n} crib ${pl(n,"tool matches","tools match")} (${d}): click to choose`,
+  cribTitle:(T,d)=>`Choose the code of ${T} · ${d}`,cribIntro:"Crib tools of the same type and Ø. The chosen code fills the line (R, Z, LS…) as if you had typed it.",
+  cribExact:"Same R",cribPick:"Choose",cribCols:["Code","Type","Ø","R / ∠","Z","Length","Location","Stock",""],cribNone:"No crib tool matches.",
+  cribDone:(T,c)=>`${T}: code ${c}`,cribMore:n=>`Also show the other R (${n})`,colsBtn:"⚙ Columns and titles",cribCk:n=>`Choose from the crib (${n})`,codeMiss:"Code missing"});
+const lsS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}},lsG=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+
+/* ---- 2. the tool bar under the table, in four labelled groups ---- */
+function rowbarTidy(){const rb=document.querySelector("#ed .rowbar");if(!rb||rb.dataset.tidy)return;rb.dataset.tidy=1;
+  const pick=(...sel)=>sel.map(s=>{const el=rb.querySelector(s);return el?(el.closest("label.laysel")||el):null}).filter(Boolean);
+  const note=rb.querySelector(":scope>.note");
+  const G=[["gFill",pick("#b-add","#b-impt","#b-ncimp")],["gOrg",pick("#a-sort","#b-mkasm","#b-ops")],["gLay",pick("#a-layout","#a-layoutxl","#b-cols")],["gShop",[]]];
+  const used=new Set(G.flatMap(g=>g[1]));rb.querySelectorAll(":scope>.rbg").forEach(b=>[...b.children].forEach(c=>{if(!used.has(c))G[3][1].push(c)}));
+  const wrap=document.createElement("div");wrap.className="rbgroups";
+  G.forEach(([k,els])=>{const d=document.createElement("div");d.className="rbx";d.dataset.g=k;d.innerHTML=`<h5>${esc(t(k))}</h5><div class="rbxb"></div>`;els.forEach(e=>d.lastChild.append(e));if(els.length)wrap.append(d)});
+  const den=document.createElement("div");den.className="segd";den.title=t("densT");const dn=lsG("bs.dense")==="1";
+  den.innerHTML=`<span>${esc(t("dens"))}</span><button type="button" data-rowh="0" aria-pressed="${!dn}">${esc(t("densC"))}</button><button type="button" data-rowh="1" aria-pressed="${dn}">${esc(t("densD"))}</button>`;
+  const lay=wrap.querySelector('[data-g="gLay"] .rbxb');if(lay)lay.append(den);
+  rb.querySelectorAll(":scope>.rbg").forEach(b=>b.remove());rb.prepend(wrap);if(note)rb.append(note);
+  // the operations button is already at the top of the table: no second one down here
+  const bo=rb.querySelector("#b-ops");if(bo&&$("#b-ops2"))bo.hidden=true}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rowh]");if(!b)return;const on=b.dataset.rowh==="1";lsS("bs.dense",on?"1":null);
+  document.querySelectorAll("[data-rowh]").forEach(x=>x.setAttribute("aria-pressed",String((x.dataset.rowh==="1")===on)));const ed=$("#ed");if(ed)ed.classList.toggle("dense",on)});
+
+/* ---- 3. columns that will not be printed are shaded in the table ---- */
+function npShade(){if(!cur)return;let st=$("#npstyle");if(!st){st=document.createElement("style");st.id="npstyle";document.head.append(st)}
+  if(route.view!=="article"){st.textContent="";return}
+  const ks=edCols(sheetCfg()).filter(k=>k!=="t"&&k!=="op"&&!prOn(cur,k));
+  st.textContent=ks.map(k=>`#rows td[data-col="${k}"]`).join(",")+(ks.length?`{background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(127,127,127,.09) 7px 9px)}`+ks.map(k=>`#rows td[data-col="${k}"] input`).join(",")+`{color:var(--soft)}`:"");
+  document.querySelectorAll("#rows td[data-col]").forEach(td=>{if(ks.includes(td.dataset.col))td.title=t("npCell");else if(td.title===t("npCell"))td.removeAttribute("title")})}
+document.addEventListener("change",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("prck"))setTimeout(npShade,0)});
+
+/* ---- 4. a cell too narrow for its text shows it all when you point at it ---- */
+document.addEventListener("mouseover",e=>{const i=e.target;if(!i||i.tagName!=="INPUT"||!i.closest||!i.closest("#rows"))return;
+  if(i.scrollWidth>i.clientWidth+1&&i.value){i.title=i.value;i.dataset.tt=1}else if(i.dataset.tt){i.removeAttribute("title");delete i.dataset.tt}});
+
+/* ---- 5. arrows move up and down the table in the same column (boxes without a suggestion list) ---- */
+document.addEventListener("keydown",e=>{if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||(e.key!=="ArrowDown"&&e.key!=="ArrowUp"))return;
+  const i=e.target;if(!i||i.tagName!=="INPUT"||i.getAttribute("list")||!i.dataset.k)return;const tr=i.closest&&i.closest("#rows tr[data-i]");if(!tr)return;
+  const td=i.closest("td");if(td&&td.querySelectorAll("input[data-k]").length>1)return;
+  const n=e.key==="ArrowDown"?tr.nextElementSibling:tr.previousElementSibling;const el=n&&n.querySelector(`input[data-k="${i.dataset.k}"]`);if(!el)return;e.preventDefault();el.focus();try{el.select()}catch(_){}});
+
+/* ---- 6. an empty code: the crib tools of the same type and Ø, one click to choose ---- */
+const numD=v=>{const m=String(v||"").replace(",",".").match(/\d+(?:\.\d+)?/);return m?+m[0]:null};
+const normR=v=>String(v||"").toUpperCase().replace(/\s+/g,"").replace(",",".").replace(/^R0*(?=\d)/,"R").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
+const normTy=v=>String(v||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+function cribMatches(x){const cat=db.catalog||[];if(!cat.length)return[];const ty=normTy(x.type),d=numD(x.diameter);if(!ty||d==null)return[];
+  const r=normR(x.ra);
+  return cat.filter(c=>normTy(c.type)===ty&&numD(c.diameter)===d).map(c=>({c,ex:!!r&&normR(c.ra)===r,sk:+c.stock||0}))
+    .sort((a,b)=>(b.ex-a.ex)||((b.sk>0)-(a.sk>0))||(b.sk-a.sk)||String(a.c.code).localeCompare(String(b.c.code),undefined,{numeric:true}))}
+const cribBest=x=>{const L=cribMatches(x),E=L.filter(m=>m.ex);return{all:L,best:E.length?E:L}};
+const cribDesc=x=>[clean(x.type),clean(x.diameter)?"Ø"+String(x.diameter).replace(/^Ø/,""):"",clean(x.ra)].filter(Boolean).join(" ");
+function cribChoose(i,all){if(!cur)return;const A=cur,x=A.tools[i];if(!x)return;const B=cribBest(x),L=all?B.all:B.best,more=B.all.length-L.length,T=normT(x.t)||`L${i+1}`;const H=t("cribCols");
+  const ov=dialog(esc(t("cribTitle",T,cribDesc(x))),L.length?`<p class="note" style="margin:0 0 10px">${esc(t("cribIntro"))}</p><div class="tw"><table class="cribt"><thead><tr>${H.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${L.map(({c,ex,sk})=>{const ss=stockState(c);
+    return`<tr data-code="${esc(c.code)}"><td><b class="m">${esc(c.code)}</b>${ex?` <span class="cribex">${esc(t("cribExact"))}</span>`:""}</td><td>${esc(c.type||"")}</td><td class="m">${esc(c.diameter||"")}</td><td class="m">${esc(c.ra||"")}</td><td class="m">${esc(c.z||"")}</td><td class="m">${esc(c.reach||c.cutLength||c.oal||"")}</td><td>${esc(c.location||"")}</td><td><span class="cribsk s-${ss}">${sk}</span></td><td><button type="button" class="btn sm" data-cribpick="${esc(c.code)}">${esc(t("cribPick"))}</button></td></tr>`}).join("")}</tbody></table></div>${more>0?`<button type="button" class="btn sm ghost cribmore" id="crib-all">${esc(t("cribMore",more))}</button>`:""}`:`<p>${esc(t("cribNone"))}</p>`,
+    `<button class="btn ghost" id="crib-no">${esc(t("cancel"))}</button>`);
+  ov.querySelector(".dlg").classList.add("wide");$("#crib-no").onclick=()=>closeDlg();if($("#crib-all"))$("#crib-all").onclick=()=>cribChoose(i,true);
+  ov.querySelector(".bd").addEventListener("click",e=>{const b=e.target.closest("[data-cribpick]")||e.target.closest("tr[data-code]");if(!b)return;const code=b.dataset.cribpick||b.dataset.code;closeDlg();if(cur!==A)return;
+    const el=document.querySelector(`#rows tr[data-i="${i}"] input[data-k="code"]`);
+    if(el){el.focus();el.value=code;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));el.blur()}else{A.tools[i].code=code;edited();renderRows()}
+    toast(t("cribDone",T,code));const tr=document.querySelector(`#rows tr[data-i="${i}"]`);if(tr){tr.scrollIntoView({block:"center",behavior:"smooth"});tr.classList.remove("ckflash");void tr.offsetWidth;tr.classList.add("ckflash")}})}
+function cribBadges(){if(!cur||route.view!=="article")return;const lk=asmLocked(cur);
+  document.querySelectorAll("#rows tr[data-i]").forEach(tr=>{const i=+tr.dataset.i,x=cur.tools[i],td=tr.querySelector('td[data-col="code"]');if(!td)return;let b=td.querySelector(".cribbtn");
+    const inp=td.querySelector('input[data-k="code"]');if(inp){if(!clean(inp.value)&&realTools([x||{}]).length)inp.title=t("codeMiss");else if(inp.title===t("codeMiss"))inp.removeAttribute("title")}
+    const L=!lk&&x&&!clean(x.code)?cribBest(x).best:[];
+    if(!L.length){if(b)b.remove();td.classList.remove("hascrib");return}
+    if(!b){b=document.createElement("button");b.type="button";b.className="cribbtn";b.tabIndex=-1;td.append(b)}
+    b.dataset.i=i;b.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${L.length}`;
+    b.title=t("cribT",L.length,cribDesc(x));b.setAttribute("aria-label",b.title);td.classList.add("hascrib")})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".cribbtn");if(!b)return;e.preventDefault();e.stopPropagation();flushEditor();cribChoose(+b.dataset.i)},true);
+let CRT=null;const cribLater=()=>{clearTimeout(CRT);CRT=setTimeout(()=>{try{cribBadges()}catch(e){console.error(e)}},450)};
+// in "Vérifier la fiche": a missing code with crib matches gets a button to choose
+{const k0=ckIssues;ckIssues=function(art){const L=k0.apply(this,arguments);try{L.forEach(x=>{const g=x.go;if(!g||g.i==null||x.fix)return;const tl=art.tools[g.i];if(!tl||clean(tl.code)||g.k!=="code"&&!String(x.txt).includes(colLabel("code")))return;const n=cribBest(tl).best.length;if(n)x.crib={i:g.i,n}})}catch(_){}return L}}
+{const p0=ckPanel;ckPanel=function(){const r=p0.apply(this,arguments);try{if(!cur||asmLocked(cur))return r;const L=ckIssues(cur);
+  document.querySelectorAll("#ov [data-ckgo]").forEach(b=>{const x=L[+b.dataset.ckgo];if(!x||!x.crib)return;const c=document.createElement("button");c.type="button";c.className="btn sm";c.textContent=t("cribCk",x.crib.n);
+    c.onclick=()=>{closeDlg();cribChoose(x.crib.i)};b.before(c)})}catch(e){console.error(e)}return r}}
+
+/* ---- a validated sheet: the operations columns cannot be switched (that changes what is printed) ---- */
+window.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#b-ops2,#b-ops");if(!b||!cur||!asmLocked(cur))return;e.preventDefault();e.stopImmediatePropagation();toast(t("rpLocked"))},true);
+/* ---- wiring ---- */
+{const e0=renderEditor;renderEditor=function(){const r=e0.apply(this,arguments);try{const ed=$("#ed");if(ed)ed.classList.toggle("dense",lsG("bs.dense")==="1");rowbarTidy();npShade();cribBadges();if(asmLocked(cur))["#b-ops2","#b-ops"].forEach(q=>{const o=$(q);if(o){o.disabled=true;o.title=t("rpLocked")}})}catch(e){console.error(e)}return r}}
+{const r0=renderRows;renderRows=function(){const r=r0.apply(this,arguments);try{npShade();cribBadges()}catch(e){console.error(e)}return r}}
+{const e0=edited;edited=function(){const r=e0.apply(this,arguments);cribLater();return r}}
 
 </script>
 </body></html>

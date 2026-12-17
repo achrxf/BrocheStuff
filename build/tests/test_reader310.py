@@ -97,7 +97,7 @@ with sync_playwright() as p:
   pg.evaluate("sortRows('t')");pg.wait_for_timeout(300);pg.evaluate("sortRows('seq')");pg.wait_for_timeout(400)
   L3=pg.evaluate("cur.tools.map(x=>x.prog||'')");ok("program order sort keeps it inside P1",L3.index(P1)<L3.index(next(x for x in L3 if x and x!=P1)) and max(i for i,x in enumerate(L3) if x==P1)<min(i for i,x in enumerate(L3) if x and x!=P1),L3)
   # addop copies the program
-  if pg.locator("#rows [data-r=addop]").count()==0:pg.click("#b-ops");pg.wait_for_timeout(500)
+  if pg.locator("#rows [data-r=addop]").count()==0:pg.click("#b-ops2");pg.wait_for_timeout(500)
   idx=pg.evaluate(f"cur.tools.map(x=>x.prog).indexOf('{P1}')");pg.locator(f"#rows tr[data-i='{idx}'] [data-r=addop]").click(force=True);pg.wait_for_timeout(400)
   ok("'+' operation line stays in the program",pg.evaluate(f"cur.tools[{idx+1}].prog")==P1)
   pg.locator("#pglegend .pgl.on").click();pg.wait_for_timeout(300)

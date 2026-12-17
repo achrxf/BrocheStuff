@@ -68,7 +68,7 @@ with sync_playwright() as p:
   pg.evaluate("prepDialog(A('a1'))");pg.wait_for_timeout(300);ok("tool prep: one line per tool",pg.locator(".prept tbody tr").count()==7,pg.locator(".prept tbody tr").count())
   pg.keyboard.press("Escape")
   # turn the columns off again
-  pg.evaluate("location.hash='#a-a1'");pg.wait_for_timeout(900);pg.click("#b-ops");pg.wait_for_timeout(600)
+  pg.evaluate("location.hash='#a-a1'");pg.wait_for_timeout(900);pg.click("#b-ops2");pg.wait_for_timeout(600)
   ok("columns hidden again (data kept)",pg.locator('.tt thead th[data-ck="time"]').count()==0 and pg.evaluate("A('a1').tools[1].time")=="12:30")
   ok("no errors",not errs,errs)
   b.close()
