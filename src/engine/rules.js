@@ -1,0 +1,110 @@
+/* ---------- the rules of a sheet: layout, order, sums, repeated tools, assemblies, what is checked ---------- */
+const mLabel=m=>!m?"?":m.id==="nomachine"?t("noMachine"):m.abbr&&m.name&&m.name!==m.abbr?`${m.abbr} · ${m.name}`:m.abbr||m.name||"?";
+// the layout of one sheet: its own, or the template it uses; the operation columns follow the sheet's switch
+// showing the operations shows their time and tool life only when a line has one
+const opsShow=(c,art)=>({...c,hidden:c.hidden.filter(k=>k!=="op"&&!(OPK.includes(k)&&(art.tools||[]).some(x=>clean(x[k]))))});
+const opsHide=c=>({...c,hidden:[...new Set([...(c.hidden||[]),...OPK])],joinTo:Object.fromEntries(Object.entries(c.joinTo||{}).filter(([k,to])=>!OPK.includes(k)&&!OPK.includes(to)))});
+const opsOf=(c,art)=>!art||art.ops==null?c:art.ops?opsShow(c,art):opsHide(c);
+function cfgOf(art){return opsOf(normCfg(art&&art.layoutData?art.layoutData:layoutById(layoutIdOf(art))),art)}
+const xlIdOf=art=>{const ok=id=>id&&(id==="std"||layoutById(id));if(art&&ok(art.layoutXl))return art.layoutXl;const d=db&&db.layoutDefaultXl;return ok(d)?d:null};
+function cfgXlOf(art){if(art&&art.layoutData)return cfgOf(art);const id=xlIdOf(art);return id?opsOf(normCfg(id==="std"?null:layoutById(id)),art):cfgOf(art)}
+function prOnX(art,k,cfg){const P=(art&&art.prx)||{};if(Object.prototype.hasOwnProperty.call(P,k))return !!P[k];if(k==="op")return (art&&art.xlRows)!=="pdf";return prOn(art,k,cfg)}
+function printCfgX(cfg,art){if(!cfg)return cfg;const keys=[...LABK.filter(k=>k!=="t"),...(cfg.extra||[]).map(x=>xKey(x.id))].filter(k=>!prOnX(art,k,cfg));if(!keys.length)return cfg;
+  const hidden=[...new Set([...(cfg.hidden||[]),...keys])],joinTo={};Object.entries(cfg.joinTo||{}).forEach(([k,to])=>{if(!hidden.includes(k)&&!hidden.includes(to))joinTo[k]=to});return{...cfg,hidden,joinTo,join:Object.keys(joinTo)}}
+function refreshCols(art){LAYCFG=cfgOf(art||null);const ex=LAYCFG.extra;COLS=[...BASEK,...ex.map(x=>xKey(x.id))];TOOLF=[...TOOLF0,...ex.map(x=>[xKey(x.id),"__"+x.label])]}
+
+// the order of the rows
+const tNum=v=>{const m=normT(v).match(/^T(\d+)/);return m?+m[1]:null},numOf=v=>{const m=String(v??"").replace(",",".").match(/-?\d+(?:\.\d+)?/);return m?parseFloat(m[0]):null};
+const SORTK={t:x=>tNum(x.t),type:x=>clean(x.type)||null,dia:x=>numOf(x.diameter),holder:x=>clean(x.holder)||null,code:x=>clean(x.code)||null,ls:x=>numOf(x.ls),loc:x=>locLines(x,LAYCFG).split("\n")[0]||null,seq:x=>typeof x.seq==="number"?x.seq:null};
+SORTK.diameter=SORTK.dia;SORTK.diaD=x=>{const n=numOf(x.diameter);return n==null?null:-n};SORTK.corr=x=>numOf(x.corrH);SORTK.asm=x=>clean(x.asm)||null;
+function sortList(Ls,k,dir){const f=SORTK[k]||(k?x=>{const n=clean(x[k]);return n===""?null:/^[\d.,]+$/.test(n)?numOf(n):n}:null);if(!f)return Ls;dir=dir||1;
+  const cmp=(a,b)=>{if(a.v==null&&b.v==null)return a.i-b.i;if(a.v==null)return 1;if(b.v==null)return -1;const c=typeof a.v==="number"&&typeof b.v==="number"?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});return c*dir||(tNum(a.x.t)??1e9)-(tNum(b.x.t)??1e9)||a.i-b.i};
+  return Ls.map((x,i)=>({x,i,v:f(x)})).sort(cmp).map(o=>o.x)}
+const opsMerge=tools=>opsMergeCfg(tools);
+// one line per tool on paper. When the same T is not the same tool, nothing is hidden: another tool gets its own line, other lengths are written side by side.
+function mergeSafe(tools,cfg){const S=["type","diameter","ra","insert","holder","code"],J=["ls","oal","z","corrH","corrD"],out=[];opsGroups(tools).forEach(g=>{const P=[];g.forEach(x=>{const p=P.find(q=>q.every(y=>S.every(k=>!clean(x[k])||!clean(y[k])||rpNorm(k,x[k])===rpNorm(k,y[k]))));p?p.push(x):P.push([x])});
+    P.forEach(q=>{const r=opsMergeCfg(q.map(x=>clean(x.t)?x:{...x}),cfg)[0];if(!r)return;const o={...r};J.forEach(k=>{const v=[...new Map(q.filter(x=>clean(x[k])).map(x=>[rpNorm(k,x[k]),clean(x[k])])).values()];if(v.length>1)o[k]=v.join(" / ")});out.push(o)})});return out}
+function pdfRowsOf(art){let R=realTools(art.tools);const c=cfgOf(art);if(art.pdfGroup!==false)R=designOf(art)==="original"?opsMergeCfg(R,c):mergeSafe(R,c);return sortList(R,art.pdfSort)}
+function xlRowsOf(art){const c=cfgXlOf(art);let R;if(art.xlRows==="pdf")R=pdfRowsOf(art);else{R=realTools(art.tools).map(x=>x.prog&&xlManyProg(art)&&clean(x.op)?{...x,op:x.prog+" · "+x.op}:x);if(art.xlSort==="pdf")R=sortList(R,art.pdfSort)}
+  const T=R.length?tmTotal(R,c):null;return T?[...R,T]:R}
+const xlManyProg=art=>new Set((art.tools||[]).map(x=>x.prog).filter(Boolean)).size>1;
+
+// what is printed: the article block, the rows, the layout, the stamp
+const ptPrint=art=>c=>ppCols(c);
+function sheetData(art){const m=M(art.machineId),cfg=cfgOf(art);
+  return{revs:cfg.opt&&cfg.opt.revs?revRows(art).slice(-5):null,article:{...art.article,machine:m?(normCone(m.cone)&&m.abbr?`${m.abbr} · ${normCone(m.cone)} · ${m.name}`:mLabel(m)):clean(art.article&&art.article.machine),ptime:phaseTimeOf(art)||"",ttime:(artTime(art)||{}).v||phasesSum(art)||""},
+    tools:withLoc(pdfRowsOf(art),cfg),cols:ppCols(printCfg(cfg,art)),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}}
+function xlData(art){const d=sheetData(art),X=printCfgX(cfgXlOf(art),art);d.tools=withLoc(xlRowsOf(art),cfgXlOf(art));d.cols=ppCols(X);d.revs=X.opt&&X.opt.revs?revRows(art).slice(-5):null;return d}
+// a sheet keeps the look it was signed with: one validated before version 3 stays in the original design
+const designOf=art=>art&&art.status==="done"?(art.design||"original"):(art&&art.design)||db.printDesign||"new";
+const makeSheetPDF=(data,design)=>design==="original"?makePDF(data):makePDFNew(data);
+
+/* the history of a sheet */
+function addHist(a,act,extra){if(!Array.isArray(a.history))a.history=[];a.history.unshift({ts:Date.now(),who:USER||"",act,...(extra||{})});
+  if(a.history.length>200){for(let i=a.history.length-1;i>=0&&a.history.length>200;i--)if(!a.history[i].snap)a.history.splice(i,1)}}
+const asmLocked=a=>!!(a&&a.status==="done");
+
+/* ---- lines with the same T: compared box by box, on the columns you check ---- */
+const RPSKIP=new Set(["t","op","time","life","asmAuto","prog","seq","man"]);
+function rpFields(Ls){const R=ckRules(),ks=[...IDK,"asm"];Ls.forEach(x=>Object.keys(x).forEach(k=>{if(k.startsWith("x_")&&!ks.includes(k))ks.push(k)}));const vis=new Set(ckVisK(cur));
+  return ks.filter(k=>!RPSKIP.has(k)&&vis.has(k)&&!R.sameOff.includes(k)&&!xKind(k,LAYCFG))}
+const ckSig=(k,Ls)=>[...new Set(Ls.map(x=>rpNorm(k,x[k])).filter(Boolean))].sort().join("¦");
+function rpState(art,idx){const Ls=idx.map(i=>art.tools[i]),OK=art.ckOk||{},T=normT(Ls[0].t),bad=[],miss=[],same=[];
+  rpFields(Ls).forEach(k=>{const v=Ls.map(x=>rpNorm(k,x[k])),f=v.filter(Boolean);if(!f.length)return;const d=new Set(f).size;
+    if(d>1){const o=OK["rep|"+T+"|"+k];(o!=null&&o===ckSig(k,Ls)?same:bad).push(k)}else if(f.length<v.length)(OK["repm|"+T+"|"+k]!=null?same:miss).push(k);else same.push(k)});return{bad,miss,same}}
+const kLab=k=>k==="corrH"?"H":k==="corrD"?"D":k==="asm"?t("colAsm"):colLabel(k,LAYCFG);
+const rpLab=kLab;
+
+/* ---- what "Vérifier" looks at ---- */
+const CK_ART=["number","index","designation","reference","program","material","phase","preparedBy","approvedBy","date"];
+const CK_DEF={art:["number","designation","program"],tool:["type","diameter","ls","oal","holder","code"],sameOff:[],off:[]};
+const ckRules=()=>{const r=db.ckRules||{},A=(k)=>Array.isArray(r[k])?r[k]:CK_DEF[k];return{art:A("art"),tool:A("tool"),sameOff:A("sameOff"),off:A("off")}};
+function ckVisK(art){const c=art?cfgOf(art):LAYCFG,out=[];visCols(c).forEach(k=>{if(k==="t"||k==="op"||k==="loc")return;if(k==="corr")out.push("corrH","corrD");else out.push(k)});return out}
+// every point has a key, so it can be accepted ("C’est voulu"): a difference comes back when its values change
+function ckIssues(art){const out=[],tools=art.tools||[],RU=ckRules(),OK=art.ckOk||{},mid=art.machineId,on=k=>!RU.off.includes(k),vis=new Set(ckVisK(art)),R=RU.tool.filter(k=>vis.has(k));
+  const miss=L("manque","missing"),misses=n=>n>1?L("manquent","missing"):miss;
+  RU.art.filter(k=>!clean((art.article||{})[k])&&OK["art|"+k]==null).forEach(k=>out.push({sev:"warn",kind:"art",txt:`${t(k)} ${miss}`,go:{af:k},acc:[["art|"+k,""]]}));
+  const G0=rpGroups(tools),seen=new Set();
+  if(!realTools(tools).length)out.push({sev:"warn",kind:"empty",txt:L("La fiche n’a pas encore d’outil","The sheet has no tool yet"),go:{i:0,k:"t"}});
+  tools.forEach((x,i)=>{if(!realTools([x]).length)return;const T=normT(x.t)||L(`Ligne ${i+1}`,`Line ${i+1}`);
+    if(!clean(x.t)&&on("noT"))out.push({sev:"bad",txt:L(`Ligne ${i+1} : pas de numéro d’outil`,`Line ${i+1}: no tool number`),go:{i,k:"t"}});
+    const sib=clean(x.t)?(G0.get(normT(x.t))||[]).filter(j=>j!==i).map(j=>tools[j]):[];
+    const m=R.filter(k=>!clean(x[k])&&!sib.some(y=>clean(y[k]))&&OK["miss|"+T+"|"+k]==null);
+    if(m.length&&!(sib.length&&G0.get(normT(x.t))[0]!==i))out.push({sev:"warn",kind:"miss",txt:`${T} : ${m.map(kLab).join(", ")} ${misses(m.length)}`,go:{i,k:m[0]},ks:m,i,acc:m.map(k=>["miss|"+T+"|"+k,""]),crib:m.includes("code")?cribBest(x).best.length:0});
+    if(on("asm")){const v=clean(x.asm);if(v){const a=asmFind(v);
+        if(!a)out.push({sev:"bad",txt:L(`${T} : l’assemblage ${v} n’existe pas`,`${T}: assembly ${v} doesn’t exist`),go:{i,k:"asm"}});
+        else{const d=asmDiffs(x);if(d&&d.length)out.push({sev:"warn",txt:L(`${T} n’est plus comme l’assemblage ${a.code} (${d.map(kLab).join(", ")})`,`${T} no longer matches assembly ${a.code} (${d.map(kLab).join(", ")})`),go:{i,k:d[0]},fix:{upd:a.code,i}});
+          const tn=asmTn(a)[mid];if(tn&&clean(x.t)&&normT(x.t)!==tn)out.push({sev:"info",txt:L(`${T} : ${a.code} est d’habitude en ${tn} sur cette machine`,`${T}: ${a.code} is usually ${tn} on this machine`),go:{i,k:"t"}})}}
+      else{const F=asmFits(x);if(F.length===1)out.push({sev:"info",txt:L(`${T} correspond à l’assemblage ${F[0].code}`,`${T} fits assembly ${F[0].code}`),go:{i,k:"asm"},fix:{use:F[0].code,i}})}}
+    if(on("cone")){const c=coneClash(x.holder);if(c)out.push({sev:"warn",txt:L(`${T} : porte-outil ${c}, la machine est en ${normCone(M(mid).cone)}`,`${T}: ${c} holder, the machine is ${normCone(M(mid).cone)}`),go:{i,k:"holder"}})}
+    if(on("crib")&&clean(x.code)&&(db.catalog||[]).length)linesOf_(x.code).forEach(l=>{const c=normCode(l);if(!asmKey(l)&&!seen.has(c)&&!C_(l)){seen.add(c);out.push({sev:"info",txt:L(`${T} : ${c} n’est pas dans vos outils`,`${T}: ${c} is not in your tools`),go:{i,k:"code"},fix:{addCode:c,i}})}})});
+  G0.forEach((idx,T)=>{if(idx.length<2)return;const st=rpState(art,idx),Ls=idx.map(i=>tools[i]);
+    if(st.bad.length)out.push({sev:"bad",kind:"rep",T,txt:L(`${T} revient ${idx.length} fois, mais ce n’est pas le même outil (${st.bad.map(kLab).join(", ")})`,`${T} comes back ${idx.length} times, but it’s not the same tool (${st.bad.map(kLab).join(", ")})`),go:{i:idx[0],k:"t"},fix:{rep:T},acc:st.bad.map(k=>["rep|"+T+"|"+k,ckSig(k,Ls)])});
+    else if(st.miss.length)out.push({sev:"warn",kind:"rep",T,txt:L(`${T} revient ${idx.length} fois, ${st.miss.map(kLab).join(", ")} n’est pas partout`,`${T} comes back ${idx.length} times, ${st.miss.map(kLab).join(", ")} is not on every line`),go:{i:idx[0],k:"t"},fix:{rep:T},acc:st.miss.map(k=>["repm|"+T+"|"+k,""])})});
+  if(on("asmTwo")){const by=new Map();realTools(tools).forEach(x=>{const a=clean(x.asm)&&asmFind(x.asm);if(!a||!clean(x.t))return;if(!by.has(a.code))by.set(a.code,new Set());by.get(a.code).add(normT(x.t))});
+    by.forEach((s,c)=>{if(s.size>1){const i=tools.findIndex(x=>clean(x.asm)&&(asmFind(x.asm)||{}).code===c);out.push({sev:"warn",txt:L(`Le même assemblage ${c} est sur ${[...s].join(", ")}`,`The same assembly ${c} is on ${[...s].join(", ")}`),go:{i,k:"t"}})}})}
+  out.forEach(x=>{if(!x.acc)x.acc=[["o|"+x.txt,""]]});const W={bad:0,warn:1,info:2};
+  return out.filter(x=>!(x.acc[0][0].startsWith("o|")&&OK[x.acc[0][0]]!=null)).sort((p,q)=>W[p.sev]-W[q.sev])}
+// how far a sheet is: the boxes that must be filled
+function progressOf(a){if(a.status==="done")return 100;const RU=ckRules(),vis=new Set(ckVisK(a)),R=RU.tool.filter(k=>vis.has(k)),ts=opsMergeCfg(realTools(a.tools),cfgOf(a)),OK=a.ckOk||{};if(!ts.length&&!clean((a.article||{}).designation))return 0;
+  let tot=RU.art.length+(ts.length?0:R.length||1),ok=RU.art.filter(k=>clean((a.article||{})[k])||OK["art|"+k]!=null).length;ts.forEach(x=>{const T=normT(x.t);tot+=R.length;ok+=R.filter(k=>clean(x[k])||OK["miss|"+T+"|"+k]!=null).length});return tot?Math.floor(ok/tot*100):100}
+
+/* ---- capitals ---- */
+const upOn=()=>!(db&&db.noUpper);
+
+/* ---- assemblies ---- */
+function asmUsesOf(a){return db.articles.filter(ar=>realTools(ar.tools).some(x=>clean(x.asm)&&asmByCode(x.asm)===a))}
+// changing an assembly changes the sheets that use it; the validated ones are locked and keep theirs
+function asmPush(a,skip){let n=0,locked=0;db.articles.forEach(ar=>{if(ar===skip)return;let ch=false;realTools(ar.tools).forEach(x=>{if(!clean(x.asm)||asmByCode(x.asm)!==a)return;
+    if(asmLocked(ar)){if((asmDiffs(x)||[]).length)locked++;return}ASMF.forEach(k=>{const v=a.tool[k]||"";if(v&&String(x[k]||"")!==v){x[k]=v;ch=true}});const tn=asmTn(a)[ar.machineId];if(tn&&normT(x.t)!==tn){x.t=tn;ch=true}});
+  if(ch){ar.updatedAt=Date.now();n++}});return{n,locked}}
+function asmMakeFor(art,rows){const Ls=asmList();let made=0,linked=0;rows.filter(x=>!clean(x.asm)&&asmReady(x)).forEach(x=>{let a=asmOfTool(x);
+    if(a)linked++;else{const tool={};ASMF.forEach(k=>{if(clean(x[k]))tool[k]=String(x[k]).trim()});a={id:uid(),code:asmNext(),tool,sig:asmSig(tool),auto:0,src:art.id,keep:1,createdAt:Date.now()};Ls.push(a);made++}
+    x.asm=a.code;x.asmAuto=0;if(clean(x.t)&&!asmTn(a)[art.machineId])asmSetTn(a,art.machineId,x.t)});return{made,linked}}
+function asmUpdateFrom(a,x,art){const tool={};ASMF.forEach(k=>{const v=clean(x[k])?String(x[k]).trim():clean(a.tool[k])?a.tool[k]:"";if(v)tool[k]=v});const s=asmSig(tool),o=asmList().find(b=>b!==a&&b.sig===s);if(o)return{same:o.code};
+  a.tool=tool;a.sig=s;a.updatedAt=Date.now();return asmPush(a,art)}
+
+/* ---- reading a program ---- */
+const ncRulesFor=mid=>{const R=db.ncRules||{};return{...NCR_DEF,...(R._||{}),...((mid&&R[mid])||{})}};
+const ncSaveRules=(mid,r)=>{if(!db.ncRules)db.ncRules={};const v={desc:r.desc,op:r.op,ign:r.ign};db.ncRules._=v;if(mid)db.ncRules[mid]=v};
+const parseNC=(text,fname)=>ncBuild(ncScan(text),ncRulesFor(cur?cur.machineId:null),null,fname);

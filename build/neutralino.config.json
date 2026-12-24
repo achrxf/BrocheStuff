@@ -1,0 +1,87 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "app.brochestuff",
+  "version": "2.33.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "app.exit",
+    "os.getPath",
+    "os.showSaveDialog",
+    "os.open",
+    "filesystem.readFile",
+    "filesystem.writeFile",
+    "filesystem.writeBinaryFile",
+    "filesystem.createDirectory",
+    "filesystem.copy",
+    "filesystem.remove",
+    "filesystem.getStats",
+    "filesystem.readDirectory",
+    "events.on",
+    "os.showFolderDialog",
+    "os.getEnv",
+    "os.showOpenDialog",
+    "filesystem.readBinaryFile",
+    "app.restartProcess",
+    "os.execCommand",
+    "filesystem.move"
+  ],
+  "modes": {
+    "window": {
+      "title": "BrocheStuff",
+      "width": 1440,
+      "height": 900,
+      "minWidth": 900,
+      "minHeight": 600,
+      "center": true,
+      "resizable": true,
+      "maximize": true,
+      "icon": "/resources/icons/appIcon.png",
+      "enableInspector": false,
+      "exitProcessOnClose": false
+    },
+    "cloud": {
+      "url": "/",
+      "nativeAllowList": [
+        "app.exit",
+        "os.getPath",
+        "os.showSaveDialog",
+        "os.open",
+        "filesystem.readFile",
+        "filesystem.writeFile",
+        "filesystem.writeBinaryFile",
+        "filesystem.createDirectory",
+        "filesystem.copy",
+        "filesystem.remove",
+        "filesystem.getStats",
+        "filesystem.readDirectory",
+        "events.on",
+        "os.showFolderDialog",
+        "os.getEnv",
+        "os.showOpenDialog",
+        "filesystem.readBinaryFile",
+        "app.restartProcess",
+        "os.execCommand",
+        "filesystem.move"
+      ]
+    }
+  },
+  "cli": {
+    "binaryName": "BrocheStuff",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "clientLibrary": "/resources/js/neutralino.js",
+    "binaryVersion": "5.4.0",
+    "clientVersion": "5.4.0"
+  },
+  "exportAuthInfo": false
+}

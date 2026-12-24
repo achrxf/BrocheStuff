@@ -1,160 +1,61 @@
-BrocheStuff 2.2 - information for the IT department
-=====================================================
+BrocheStuff 3 - information for the IT department
+=================================================
 
 WHAT IT IS
-A tool-sheet and tool-crib program for the CNC workshop (machines, articles,
-tool lists printed on A4, tool and holder stock). Written by Achraf El
-Ghaffouli. Built with Neutralinojs 5.4 (open source, MIT licence:
-https://neutralino.js.org) which shows the program in a window using the
-Microsoft Edge WebView2 component already part of Windows 10/11.
+An offline program that makes CNC tool sheets (A4 PDF and Excel). Written by
+Achraf El Ghaffouli. Built with Neutralinojs 5.4 (open source, MIT licence),
+which shows the program in a window with the Microsoft Edge WebView2 component
+of Windows 10/11. Source: https://github.com/achrxf/BrocheStuff
 
-DOWNLOADS
-  BrocheStuff-Setup-x.x.x.exe     installer (NSIS 3, 64-bit, per-user, not code-signed)
-  BrocheStuff-Windows.zip   the same program without installer (portable)
-  BrocheStuff-Update-x.x.x.neu   update file (from 2.4.0 on), see UPDATES
-Installed files: BrocheStuff.exe (the Neutralinojs 5.4.0 runtime, unchanged
-except for the icon and version information), resources.neu (the program
-itself, HTML / JavaScript, readable), README.txt, FOR_IT.txt, Uninstall.exe.
-SHA256SUMS.txt lists the checksums of the installed files and
-SHA256SUMS-downloads.txt those of the two downloads.
+FILES
+  BrocheStuff-Setup-x.x.x.exe    installer (NSIS 3, per user, not code-signed)
+  BrocheStuff-Windows.zip        the same program without installer
+  BrocheStuff-Update-x.x.x.neu   update file
+Installed: BrocheStuff.exe (the Neutralinojs runtime, unchanged except for the
+icon and version information), resources.neu (the program itself, readable
+HTML / JavaScript), README.txt, FOR_IT.txt, Uninstall.exe. Checksums are in
+SHA256SUMS.txt and SHA256SUMS-downloads.txt.
 
 INSTALLATION
-- Installs for the current user only, in %LOCALAPPDATA%\Programs\BrocheStuff.
-  No administrator rights, no Windows service, no driver, no startup entry,
-  no scheduled task.
-- It creates a Start menu shortcut, an optional desktop shortcut, and the
-  usual uninstall entry for the current user
-  (HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\BrocheStuff and
-  HKCU\Software\BrocheStuff\InstallDir). Nothing in HKLM.
-- Silent install: BrocheStuff-Setup-x.x.x.exe /S   (optional /D=C:\path as the last
-  argument). Silent uninstall: "%LOCALAPPDATA%\Programs\BrocheStuff\Uninstall.exe" /S
-- Uninstalling removes the program, shortcuts and registry entries; the data
-  folder is kept.
-- Running a newer setup over an installed version updates it in place
-  (no need to uninstall); data is kept.
-
-UPDATES (no internet)
-- From 2.4.0 on, the admin can update from the Admin page: "Install an
-  update..." takes a BrocheStuff-Update-x.x.x.neu file (USB stick, network
-  folder). It replaces resources.neu in the program folder, keeps the old one
-  as resources.previous.neu (button "Go back to the previous version"), and
-  restarts the program (from 2.10.0: a hidden "cmd /c ping -n 3 127.0.0.1 &
-  start BrocheStuff.exe" waits 2 seconds and opens the program again).
-  BrocheStuff.exe itself is not changed.
-- The file is also copied to <data folder>\Updates. Every PC using that data
-  folder shows "Update to x.x.x" at start; one click updates that PC.
-- Data, accounts and backups are not touched. The file is checked (it must
-  be a BrocheStuff program file) before anything is replaced.
+- For the current user only, in %LOCALAPPDATA%\Programs\BrocheStuff. No
+  administrator rights, service, driver, startup entry or scheduled task.
+- A Start menu shortcut, an optional desktop shortcut and the usual uninstall
+  entry in HKCU. Nothing in HKLM.
+- Silent: BrocheStuff-Setup-x.x.x.exe /S     Uninstall.exe /S
+- Uninstalling keeps the data folder.
 
 NETWORK
-- The program makes NO internet connection: no online update check, no telemetry, no
-  analytics, no account, no licence server, no external fonts or scripts
-  (everything is inside resources.neu).
-- The page enforces a Content-Security-Policy that only allows the program's own
-  local origin ("connect-src 'self'"), so it cannot reach any other address.
-- To show its window, the runtime opens a local web server bound to
-  127.0.0.1 only (loopback, random free port). It is not reachable from the
-  network. Access to its file functions needs a one-time secret token that only
-  the program's own window receives ("tokenSecurity": "one-time").
-- The Windows firewall should not ask anything, because nothing listens on the
-  network.
+- No internet connection: no update check, telemetry, account or licence server.
+- A Content-Security-Policy limits the page to its own local origin.
+- The window is served from 127.0.0.1 only, on a random port, with a one-time
+  token. Nothing listens on the network.
 
-ACCOUNTS
-- Every person signs in with a name (or code) and a password; the admin creates
-  the accounts and gives each one a service. First sign-in: admin / admin, to
-  be changed by the admin.
-- Profiles (Admin page) set which pages a group of people opens and what
-  they may do on each (validate, change magazines, delete, import, stock...).
-  The three services are built-in profiles; the admin can change them and add
-  new ones. Each account follows its profile or gets its own settings. The
-  admin always sees everything. Profiles are stored in users.json.
-- Validation rules (Admin page, optional): no empty boxes, a required reason
-  for every new index. Separately, the right "Validate a sheet they changed
-  themselves" can be unticked per profile or account (someone else checks).
-  Production always sees the last validated index; unvalidated PDFs are
-  watermarked.
-- Passwords are never stored in clear: PBKDF2-SHA256, 150,000 iterations,
-  random salt per account (Web Crypto API). 5 wrong tries = 30 s wait.
-  Sign-ins are logged (name, PC name, result) in users.json.
-- Optional automatic sign-out after inactivity (set by the admin).
-- Forgotten admin password: an empty file named reset-admin.txt in the data
-  folder resets the "admin" account to admin / admin at the next start (needs
-  write access to that folder, so it is in IT's hands).
+USERS
+- Version 3 has no accounts: whoever opens the program sees and changes the
+  sheets. Access is controlled by the Windows rights on the data folder.
+- An old users.json from version 2 is left in place and not used.
 
-SHARED DATA FOLDER
-- By default the data stay on the PC (Documents\BrocheStuff). The admin can
-  choose another folder, for example a network share (\\server\BrocheStuff),
-  the same on every PC. The users need read/write access to that folder only.
-- Saves use a short lock (a "data.lock" folder) so one PC writes at a time;
-  each PC merges the other PCs' changes before writing (stock moves are added,
-  not overwritten). PCs check a tiny "data.rev" file every 15 seconds.
-- The choice of folder is stored per PC in Documents\BrocheStuff\settings.json.
+DATA
+- Documents\BrocheStuff, or another folder chosen in Settings > Data (kept per
+  PC in Documents\BrocheStuff\settings.json).
+- data.json (+ data.previous.json), data.rev, data.lock (only while saving),
+  Backups\, Backups\auto\, Updates\, Sheets\, "Fiches outils\".
+- Two windows or PCs on the same folder: a short lock, then both sides are
+  combined. A data.json that can't be read is never written over.
+- Files the user picks in an Open or Save dialog.
+- WebView2 keeps its usual cache in the user's AppData folder.
 
-FILES IT READS AND WRITES
-- In the data folder: data.json (+ data.previous.json), data.rev, data.lock
-  (only while saving), users.json
-- <data folder>\Backups\  backup file on the schedule set in Admin
-  (off / daily / weekly by default / monthly; last 30 / 26 / 24 kept)
-  and Backups\auto\ copy every 5 minutes when data changed (last 24;
-  can be turned off in Admin)
-- Web version: picking a folder that already has data.json simply
-  continues from it (moving PCs, or the Windows program's folder).
-- Documents\BrocheStuff\Sheets\  PDF tool sheets the user saves
-- Documents\BrocheStuff\settings.json (data folder of this PC) and
-  Documents\BrocheStuff\Demo\ (the made-up demo data, when the admin opens it)
-- Files the user picks himself in a normal Open / Save dialog (Excel imports,
-  CNC programs to read, backups, PDF, CSV)
-- Microsoft WebView2 keeps its usual browser cache for the window in the
-  user's AppData folder.
-No other place on the disk is used.
-
-WHAT THE PROGRAM IS ALLOWED TO DO
-The runtime only allows these native functions (nativeAllowList in the
-configuration inside resources.neu): exit the app, get the Documents path,
-read the COMPUTERNAME variable (for the sign-in log), show the Save, Open and
-Choose folder dialogs, restart itself after an update (the only command it
-runs: see UPDATES), open a saved file or the data folder with its default
-program, and read / write / copy / delete / list files and create folders
-(used only for the folders above).
-It can NOT run any other command or program, read the clipboard, change Windows
-settings, or install anything. Logging is off; developer tools are off.
+UPDATES
+- The user picks a .neu file, or the program finds one in <data folder>\Updates.
+  It is checked, then replaces resources.neu; the version in use is kept in
+  Updates. To reopen itself the program runs one command:
+  cmd /c ping -n 3 127.0.0.1 >nul & start BrocheStuff.exe
+  It runs no other command.
 
 CNC PROGRAMS
-CNC program files (.nc, .tap, .h, .mpf ...) are only READ as text to list the
-tool numbers. The program never writes, changes or sends anything to a CNC
-machine.
+They are only read, as text. Nothing is written or sent to a machine.
 
-CHECKING
-- The SHA-256 of each file is in SHA256SUMS.txt / SHA256SUMS-downloads.txt; the files can be uploaded to
-  VirusTotal or scanned with your antivirus.
-- Unsigned programs make Windows SmartScreen show "Windows protected your PC";
-  this is expected for software without a paid code-signing certificate.
-- The source is public: https://github.com/achrxf/BrocheStuff
-
------------------------------------------------------------------------------
-EN BREF (FRANÇAIS)
-Programme hors ligne : aucune connexion Internet. Installation pour
-l'utilisateur seul (%LOCALAPPDATA%\Programs), sans droit administrateur ;
-seules les entrées habituelles de désinstallation dans HKCU. Comptes avec mot
-de passe (PBKDF2). Données dans Documents\BrocheStuff ou dans un dossier réseau
-choisi par l'admin. Serveur local limité à 127.0.0.1 avec jeton à usage
-unique. Les programmes CN sont seulement lus, jamais envoyés à une machine.
-Pour le désinstaller : Paramètres Windows > Applications > BrocheStuff.
-
-
-WEB VERSION (BrocheStuff.html)
-- The same program as one HTML file, opened in Microsoft Edge or Google Chrome.
-  Nothing to install, no internet needed.
-- First time it asks for a folder (e.g. Documents\BrocheStuff). Everything is
-  written there, in the same format as the Windows program (data.json,
-  users.json, Backups, Sheets). The browser only keeps the right to use that
-  folder; each time the file is opened it asks for one click to allow it again.
-- Clearing the browser does not touch the data. The Windows program and the web
-  version can use the same folder.
-- Updating: replace BrocheStuff.html with the new one.
-
-ARTICLE FOLDERS
-- In the data folder, "Fiches outils" holds one folder per article
-  (number - designation - reference). The program writes the PDF of the
-  current index there a few seconds after each change; files of earlier
-  indexes are never changed. It can be turned off on the Admin page.
+EN BREF
+Programme hors ligne, installé pour l'utilisateur seul, sans droit
+administrateur. Pas de compte dans la version 3 : l'accès dépend des droits
+Windows sur le dossier des données. Serveur local limité à 127.0.0.1.

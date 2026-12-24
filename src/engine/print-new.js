@@ -1,0 +1,131 @@
+/* ---------- the new print design ("Épuré"): one typeface, a big article number, quiet lines, nothing ever cut off ----------
+   A cell is a list of lines, a line a list of runs {s text, w weight, z size, c colour}. The PDF and the Excel are drawn from the same cells. */
+const PN={ink:[20,20,22],mid:[110,110,115],soft:[174,174,178],hair:[226,226,230],card:[245,245,247],red:[178,24,28],green:[30,122,62],white:[255,255,255],blue:[23,78,166]};
+const PNF={4:"Inter4",5:"Inter5",6:"Inter6",7:"Inter7",d:"InterD"};
+const PT2MM=0.3528;
+const pnClean=s=>String(s??"").replace(/∠/g,"°").replace(/⌀/g,"Ø").replace(/\r/g,"").replace(/[\u00ad\u200b-\u200f\ufeff]/g,"").replace(/\u202f|\u2009/g,"\u00a0").replace(/[‑‐]/g,"-");
+const pnLines=v=>pnClean(v).split("\n").map(x=>x.trim()).filter((x,i,A)=>x||A.slice(i+1).some(Boolean));
+
+function printPlan(data){
+  const EN=LANG==="en",S=EN?{doc:"Tool list",ix:"Index",ref:"Reference",prog:"Program",mach:"Machine",mat:"Material",ph:"Phase",pt:"Phase time",tt:"Total time",notes:"Notes",prep:"Prepared by",appr:"Approved by",date:"Date",ok:"Validated",no:"Not validated",page:"Page",printed:"Printed",revs:"Revisions",why:"Reason",by:"Validated by",ins:"Insert",loc:"Loc.",ready:"Ready",pm:"Prep  Mount"}
+    :{doc:"Fiche outils",ix:"Indice",ref:"Référence",prog:"Programme",mach:"Machine",mat:"Matière",ph:"Phase",pt:"Temps phase",tt:"Temps total",notes:"Remarques",prep:"Établi par",appr:"Approuvé par",date:"Date",ok:"Validée",no:"Non validée",page:"Page",printed:"Imprimé le",revs:"Révisions",why:"Motif",by:"Validé par",ins:"Plaq.",loc:"Empl.",ready:"Prêt",pm:"Prép.  Monté"};
+  const cfg=data.cols||normCfg(null),O=normOpt(cfg.opt);O.info=(cfg.opt&&Array.isArray(cfg.opt.info)?cfg.opt.info:O.info).filter(k=>INFOK.includes(k));
+  const a=data.article||{},tools=realTools(data.tools),STY=cfg.style||{},hid=new Set(cfg.hidden||[]),J=cfg.joinTo||{};
+  const all=["t",...(cfg.order||normOrder(null,cfg.extra||[]))],on=k=>k==="t"||!hid.has(k)&&(!k.startsWith("x_")||(cfg.extra||[]).some(x=>xKey(x.id)===k));
+  const parent=k=>{const p=J[k];return p&&p!==k&&on(p)&&!J[p]?p:null};
+  const cols=all.filter(k=>on(k)&&(k==="t"||!parent(k))),subs=k=>all.filter(j=>j!=="t"&&on(j)&&parent(j)===k);
+  const label=k=>pnClean(clean((cfg.labels||{})[k])||({t:EN?"Tool":"Outil",corr:EN?"Offsets":"Corr.",ra:"R / °",code:"Code",loc:t("colLoc"),holder:t("colHolder"),insert:t("colIns")})[k]||colLabel(k,cfg));
+  const fmt=(k,v)=>{if(k==="diameter"){const d=normDia(v);return d?"Ø"+d:v}if(k==="ra"){const r=normRA(v);return r.kind==="R"?"R"+r.val:r.kind==="A"?r.val+"°":v}if(k==="ls"||k==="oal")return v.replace(",",".").replace(/\s*\+\s*/g,"+");return /^(insert|code|asm)$/.test(k)?v.toUpperCase():v};
+  // the look of each column: weight, size
+  const BASE={t:[7,10.5],asm:[6,8.4],op:[4,8.4],type:[6,9.2],diameter:[6,9.8],ra:[5,9.4],insert:[5,8.4],ls:[7,11],oal:[5,9.6],z:[5,9.6],holder:[5,8.8],code:[6,9.2],loc:[5,8.4],time:[5,8.8],life:[5,8.8]};
+  const SC={red:"red",blue:"blue",grey:"mid",green:"green"};
+  const run=(k,s,sub)=>{const st=STY[k]||{},b=BASE[k]||[5,8.8];let w=b[0],z=sub?Math.min(b[1],7.8):b[1];if(st.b===true)w=7;else if(st.b===false)w=4;if(st.k)z*=st.k;return{s:st.u?String(s).toUpperCase():String(s),w,z,c:st.c&&SC[st.c]?SC[st.c]:"ink"}};
+  const lab=s=>({s,w:4,z:6.4,c:"mid"}),none=k=>[{s:"–",w:4,z:9,c:"soft"}];
+  const own=(x,k)=>{
+    if(k==="t")return[[run(k,x._total?String(x.t):normT(x.t)||clean(x.t)||"–")]];
+    if(k==="corr"){const h=corrV(x.corrH),d=corrV(x.corrD);return[["H",h,"corrH"],["D",d,"corrD"]].map(([l,v])=>[lab(l+" "),v?{...run("corr",v),w:6,z:8.6*((STY.corr||{}).k||1)}:{s:"–",w:4,z:8,c:"soft"}])}
+    const Ls=pnLines(x[k]).map(v=>fmt(k,v));if(!Ls.length)return x._total?[]:k==="op"||k==="loc"||k.startsWith("x_")?[]:k==="ls"?[[{s:"",w:4,z:9,c:"soft",box:1}]]:[none(k)];
+    if(k==="holder"&&Ls.length===1&&/\s\+\s/.test(Ls[0])){const p=Ls[0].split(/\s+\+\s+/);return p.map((v,i)=>[run(k,(i?"+ ":"")+v)])}
+    return Ls.map(v=>[run(k,v)])};
+  const cell=(x,k)=>{const out=own(x,k);if(x._total)return out;const sb=subs(k);
+    const dim=sb.filter(j=>j==="diameter"||j==="ra"),rest=sb.filter(j=>!dim.includes(j));
+    if(dim.length){const r=dim.flatMap(j=>pnLines(x[j]).slice(0,1).map(v=>({...run(j,fmt(j,v)),z:8.8*((STY[j]||{}).k||1)})));if(r.length)out.push(r.flatMap((q,i)=>i?[{s:"  ",w:4,z:8.8,c:"ink"},q]:[q]));[...Array(9).keys()].slice(1).forEach(n=>{const m=dim.flatMap(j=>pnLines(x[j]).slice(n,n+1).map(v=>({...run(j,fmt(j,v)),z:8.8})));if(m.length)out.push(m.flatMap((q,i)=>i?[{s:"  ",w:4,z:8.8,c:"ink"},q]:[q]))})}
+    rest.forEach(j=>{if(j==="corr"){const h=corrV(x.corrH),d=corrV(x.corrD);if(h||d)out.push([lab("H "),run("corr",h||"–",1),lab("  D "),run("corr",d||"–",1)]);return}
+      pnLines(x[j]).forEach((v,i)=>out.push([...(i||j==="asm"?[]:[lab((j==="loc"&&!clean((cfg.labels||{}).loc)?S.loc:j==="insert"&&!clean((cfg.labels||{}).insert)?S.ins:label(j))+" ")]),run(j,fmt(j,v),1)]))});
+    if(k==="type"&&O.tnotes&&clean(x.notes))pnLines(x.notes).forEach(v=>out.push([{s:v,w:4,z:7.2,c:"mid"}]));
+    return out.length?out:k==="op"||k==="loc"||k.startsWith("x_")?[]:[none(k)]};
+  if(O.chk)cols.push("chk");
+  const info=O.info.map(k=>[({reference:S.ref,program:S.prog,machine:S.mach,material:S.mat,phase:S.ph,ptime:S.pt,ttime:S.tt})[k],k,({reference:1.35,program:1,machine:1.5,material:1,phase:.55,ptime:.75,ttime:.75})[k]]);
+  return{S,cfg,O,a,tools,cols,label:k=>k==="chk"?(O.chk>1?S.pm:S.ready):[label(k),...subs(k).filter(j=>j==="diameter"||j==="ra").map(label)].join(" · "),cell:(x,k)=>k==="chk"?[]:cell(x,k),info,revs:O.revs&&Array.isArray(data.revs)?data.revs.slice(-5):[],stamp:data.stamp,center:k=>k==="z"}}
+
+function makePDFNew(data){let logoCut=null,drawCut=null;
+  const P=printPlan(data),{S,O,a,tools,cols}=P,{jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4",compress:true});
+  for(const [n,b] of Object.entries(FONTS_NEW)){doc.addFileToVFS(n+".ttf",b);doc.addFont(n+".ttf",n,"normal")}
+  const X0=14,X1=196,W=X1-X0;
+  const font=(w,z)=>{doc.setFont(PNF[w],"normal");doc.setFontSize(z)},ink=c=>doc.setTextColor(...PN[c]),fill=c=>doc.setFillColor(...PN[c]),pen=(c,w)=>{doc.setDrawColor(...PN[c]);doc.setLineWidth(w)};
+  const tw=s=>doc.getTextWidth(String(s)),line=(x1,y1,x2,y2,c,w)=>{pen(c,w);doc.line(x1,y1,x2,y2)};
+  const say=(s,x,y,w,z,c,al,cs)=>{font(w,z);ink(c);s=pnClean(s);const k=cs||0,len=tw(s)+k*Math.max(0,s.length-1);doc.text(s,al==="r"?x-len:al==="c"?x-len/2:x,y,k?{charSpace:k}:{});return len};
+  // the size that fits a width, down to a floor; below the floor the text goes on two lines
+  const fitZ=(s,w,z,max,min)=>{font(w,z);while(z>min&&tw(s)>max){z-=.2;font(w,z)}return z};
+  const wrap=(s,max)=>{const out=[];let c="";String(s).split(/\s+/).forEach(q=>{const n=c?c+" "+q:q;if(c&&tw(n)>max){out.push(c);c=q}else c=n});if(c)out.push(c);return out};
+  // ---- column widths: what the text needs, then the room left goes to the text columns
+  const PADX=2.6,runsW=(r,f)=>r.reduce((n,q)=>{font(q.w,q.z*f);return n+tw(q.s)},0);
+  const FIX={chk:O.chk>1?19:12},CELL=new Map();tools.forEach(x=>cols.forEach(k=>{let m=CELL.get(x);if(!m)CELL.set(x,m={});m[k]=P.cell(x,k)}));
+  const wrapOK=k=>/^(type|holder|op|insert|loc)$/.test(k)||k.startsWith("x_");
+  const headW=k=>{font(5,7);return Math.max(...P.label(k).split(/\s+(?!·)/).map(q=>tw(q)))};
+  const need=(k,f,tight)=>{if(FIX[k])return FIX[k];let m=headW(k)*(tight?.9:1);tools.forEach(x=>CELL.get(x)[k].forEach(r=>{let w=runsW(r,f);
+      if(tight&&wrapOK(k)&&r.length<=2){const q=r[r.length-1];font(q.w,q.z*f);const words=q.s.split(/\s+/),big=Math.max(...words.map(v=>tw(v))),lead=r.length>1?runsW(r.slice(0,1),f):0;w=lead+Math.max(big,words.length>1?tw(q.s)*.56:0)}m=Math.max(m,w)}));
+    return Math.max(k==="t"?10.5:k==="ls"?9:7,m+PADX+(k==="t"?1:0))};
+  let F=1,CW=null;for(const f of[1,.96,.92,.88,.84,.8,.76,.72,.68,.64,.6]){for(const tight of[false,true]){const w=cols.map(k=>need(k,f,tight)),s=w.reduce((p,q)=>p+q,0);if(s<=W+.01){F=f;CW=w;break}}if(CW)break}
+  if(!CW){F=.6;const w=cols.map(k=>need(k,F,true)),s=w.reduce((p,q)=>p+q,0);CW=w.map(q=>q*W/s)}
+  {let left=W-CW.reduce((p,q)=>p+q,0);if(left>.05){// first up to the one-line width, then shared out
+      const nat=cols.map(k=>need(k,F,false)),miss=nat.map((n,i)=>Math.max(0,n-CW[i])),ms=miss.reduce((p,q)=>p+q,0);if(ms>0){const g=Math.min(1,left/ms);CW=CW.map((w,i)=>w+miss[i]*g);left-=ms*g}
+      if(left>.05){const G=cols.map(k=>k==="type"?3.2:k==="holder"?2.6:k==="op"?1.8:k==="chk"||k==="t"?.25:k.startsWith("x_")||k==="insert"||k==="loc"?1:.55),gs=G.reduce((p,q)=>p+q,0);CW=CW.map((w,i)=>w+left*G[i]/gs)}}}
+  const CX=[];{let x=X0;CW.forEach(w=>{CX.push(x);x+=w})}
+  // ---- a cell laid out in its column: nothing is ever cut (the text wraps, and only then gets smaller)
+  const lay=(cl,k,i)=>{const max=CW[i]-PADX,out=[];cl.forEach(r=>{let R=r.map(q=>({...q,z:q.z*F}));
+      if(runsW(R,1)<=max+.05){out.push(R);return}
+      const lead=R.length>1?R.slice(0,-1):[],q=R[R.length-1],lw=runsW(lead,1);
+      if(wrapOK(k)&&/\s/.test(q.s)){font(q.w,q.z);let zz=q.z;const big=()=>{font(q.w,zz);return Math.max(...q.s.split(/\s+/).map(v=>tw(v)))};while(zz>4.6&&big()>max-lw)zz-=.2;font(q.w,zz);wrap(q.s,max-lw).forEach((s,n)=>out.push(n?[{...q,s,z:zz,dx:lw}]:[...lead,{...q,s,z:zz}]));return}
+      let g=1;while(g>.5&&runsW(R,g)>max)g-=.02;if(runsW(R,g)<=max+.05){out.push(R.map(x=>({...x,z:x.z*g})));return}
+      // one long word at the smallest size: cut into pieces rather than hidden
+      const z=q.z*g;font(q.w,z);let c="";const parts=[];for(const ch of q.s){if(c&&tw(c+ch)>max-lw){parts.push(c);c=ch}else c+=ch}parts.push(c);parts.forEach((s,n)=>out.push(n?[{...q,s,z}]:[...lead,{...q,s,z}]))});return out};
+  const lh=r=>Math.max(...r.map(q=>q.z),5)*PT2MM*1.2;
+  const roomy=O.dens==="a"?1.28:O.dens==="c"?.82:1,RH0=(tools.length>18?8.8:tools.length>12?9.8:11)*roomy;
+  const ROWS=tools.map(x=>{const c=cols.map((k,i)=>lay(CELL.get(x)[k],k,i)),h=Math.max(RH0,...c.map(ls=>ls.reduce((n,r)=>n+lh(r),0)+3.2*roomy));return{x,c,h}});
+
+  // ---- the header of page 1
+  const pill=(xr,y)=>{const ok=P.stamp&&P.stamp.done;if(!P.stamp)return;const d=ok&&P.stamp.ts?when(P.stamp.ts):"",s=ok?[S.ok,d,P.stamp.who].filter(Boolean).join("  ·  "):S.no;font(6,7.4);const w=tw(s)+(ok?9.4:7),x=xr-w;doc.setFillColor(...(ok?[228,243,233]:[252,232,231]));doc.roundedRect(x,y,w,5.8,2.9,2.9,"F");
+    if(ok){pen("green",.42);doc.setLineCap("round");doc.setLineJoin("round");doc.lines([[.9,.95],[1.8,-2]],x+3,y+2.95,[1,1],"S",false);doc.setLineCap("butt")}else{fill("red");doc.circle(x+3.3,y+2.9,.75,"F")}
+    say(s,x+(ok?7:5.2),y+4,6,7.4,ok?"green":"red");return w};
+  function drawing(x,y){// what Ø, R, LS, LT and Z mean
+    const cy=y+8.2,h=2,xh=x+9.5,xt=x+37;pen("mid",.22);fill("white");doc.roundedRect(x,cy-4.4,6.8,8.8,.7,.7,"FD");doc.lines([[2.7,1.1],[0,6.6],[-2.7,1.1]],x+6.8,cy-4.4,[1,1],"FD",true);
+    pen("ink",.3);doc.lines([[xt-xh-.8,0],[.8,.8],[0,h*2-1.6],[-.8,.8],[-(xt-xh-.8),0]],xh,cy-h,[1,1],"FD",true);pen("soft",.18);for(let i=0;i<5;i++)doc.line(xt-11.5+i*2.1,cy+h-.15,xt-9.7+i*2.1,cy-h+.15);
+    const dim=(x1,x2,yy,s)=>{pen("mid",.18);doc.line(x1,yy,x2,yy);doc.line(x1,yy-.9,x1,yy+.9);doc.line(x2,yy-.9,x2,yy+.9);font(6,6.2);const w=tw(s)+1.6;fill("white");doc.rect((x1+x2)/2-w/2,yy-1.2,w,2.4,"F");say(s,(x1+x2)/2,yy+.8,6,6.2,"ink","c")};
+    dim(xh,xt,cy+6.4,"LS");if(cols.includes("oal"))dim(x+2.4,xt,cy-6.4,"LT");
+    pen("mid",.18);doc.line(xt+2.6,cy-h,xt+2.6,cy+h);doc.line(xt+1.8,cy-h,xt+3.4,cy-h);doc.line(xt+1.8,cy+h,xt+3.4,cy+h);say("Ø",xt+4.2,cy+.8,6,6.2,"ink");doc.line(xt-.3,cy+h-.3,xt+1.3,cy+h+2);say("R",xt+1.7,cy+h+3.6,6,6.2,"ink")}
+  function head(){let x=X0;const LG=O.logo&&logo?(pdfLogo()||logo):null;
+    if(LG)try{const p=LG.p||doc.getImageProperties(LG.data),r=Math.min(30/p.width,9/p.height);doc.addImage(LG.data,LG.type,X0,10.2,p.width*r,p.height*r,"bslogo","FAST");logoCut=[X0,10.2,p.width*r,p.height*r];x=X0+p.width*r+4}catch(e){}
+    say(S.doc,x,LG?16:14.4,6,9.4,"mid");pill(X1,10.6);
+    const ixW=21,tileX=X1-ixW,ty=20.4;fill("ink");doc.roundedRect(tileX,ty,ixW,19.6,3.4,3.4,"F");font(5,6.8);doc.setTextColor(190,190,196);doc.text(S.ix,tileX+ixW/2-tw(S.ix)/2,ty+4.7);
+    const iv=pnClean(clean(a.index)||"–");const iz=fitZ(iv,"d",27,ixW-4,9);doc.setTextColor(255,255,255);doc.text(iv,tileX+ixW/2-tw(iv)/2,ty+11.7+iz*PT2MM*.25);
+    const right=tileX-(O.draw?52:5);if(O.draw){drawing(tileX-49,ty+1.5);drawCut=[tileX-49.6,ty+1,46,17.6]}
+    const num=pnClean(clean(a.number)||"–");const nz=fitZ(num,"d",33,right-X0,13);say(num,X0-.4,ty+10.4,"d",nz,"ink");
+    const des=clean(a.designation);let extra=0;if(des){const z=fitZ(des,5,11.5,right-X0,8);font(5,z);wrap(des,right-X0).forEach((s,i)=>{say(s,X0,ty+17.2+i*z*PT2MM*1.2,5,z,"mid");extra=i})}
+    let y=ty+24+Math.max(0,extra-0)*4.4;
+    if(P.info.length){const h=11.6;const tot=P.info.reduce((n,c)=>n+c[2],0);fill("card");let ii=X0;
+      // a value too long for one line makes the strip taller
+      const cw=P.info.map(c=>W*c[2]/tot),val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],9.4];let z=fitZ(v,6,9.6,cw[i]-6.4,7.4);font(6,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(6,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
+      const H=Math.max(h,...val.map(([w,z])=>7.6+w.length*z*PT2MM*1.18));doc.roundedRect(X0,y,W,H,2.6,2.6,"F");
+      P.info.forEach((c,i)=>{if(i)line(ii,y+2.4,ii,y+H-2.4,"hair",.25);say(c[0],ii+3.2,y+4.3,5,6.6,"mid");const [w,z]=val[i];w.forEach((s,n)=>say(s,ii+3.2,y+8.9+n*z*PT2MM*1.18,6,z,"ink"));ii+=cw[i]});y+=H}
+    return y+3.6}
+  // the next pages: one line
+  function runHead(){const n=pnClean(clean(a.number)||"–");let x=X0+say(n,X0,15.4,"d",15,"ink")+3;if(clean(a.index)){const s=S.ix+" "+pnClean(clean(a.index));font(6,7.6);const w=tw(s)+4.4;fill("ink");doc.roundedRect(x,11,w,5.6,1.6,1.6,"F");doc.setTextColor(255,255,255);doc.text(s,x+2.2,15);x+=w+3}
+    const pw=pill(X1,10.9)||0,d=[clean(a.designation),clean(a.machine)].filter(Boolean).join("  ·  ");if(d){const mx=X1-pw-4-x,z=fitZ(d,5,8.4,mx,5.4);font(5,z);if(tw(d)<=mx)say(d,x,15,5,z,"mid");else wrap(d,mx).slice(0,2).forEach((s,i)=>say(s,x,12.9+i*2.7,5,z,"mid"))}return 20.6}
+  function tHead(y){let hh=6.4;const Hs=cols.map((k,i)=>{const s=P.label(k),mx=CW[i]-1.6;let z=fitZ(s,5,7,mx,6.2);font(5,z);let w=wrap(s,mx);const big=Math.max(...w.map(q=>tw(q)));if(big>mx){z*=mx/big;font(5,z);w=wrap(s,mx)}hh=Math.max(hh,2.6+w.length*z*PT2MM*1.2);return[w,z]});
+    Hs.forEach(([w,z],i)=>w.forEach((s,n)=>{const by=y+hh-1.9-(w.length-1-n)*z*PT2MM*1.2;P.center(cols[i])?say(s,CX[i]+CW[i]/2-.5,by,5,z,"mid","c"):say(s,CX[i]+(i?.4:0),by,5,z,"mid")}));line(X0,y+hh,X1,y+hh,"ink",.35);return y+hh}
+  function rowOut(R,y,i,last){const {x,c,h}=R;if(O.zebra&&i%2){doc.setFillColor(249,249,250);doc.rect(X0-1.5,y,W+3,h,"F")}
+    if(x._total)line(X0,y,X1,y,"ink",.35);
+    cols.forEach((k,ci)=>{const x0=CX[ci]+(ci?.4:0),w=CW[ci];
+      if(k==="chk"){if(x._total)return;const nb=O.chk>1?2:1;pen("mid",.3);for(let b=0;b<nb;b++)doc.roundedRect(x0+.4+b*8,y+h/2-2,4,4,.9,.9,"S");return}
+      const Ls=c[ci],tot=Ls.reduce((n,r)=>n+lh(r),0);let yy=y+(h-tot)/2;
+      Ls.forEach(r=>{const H=lh(r),z=Math.max(...r.map(q=>q.z)),b=yy+H/2+z*PT2MM*.36;let px=x0+(r[0].dx||0);if(r[0].box){pen("soft",.25);doc.setLineDashPattern([.7,.6],0);doc.roundedRect(x0,y+h/2-2.4,Math.max(5,w-3),4.8,1,1,"S");doc.setLineDashPattern([],0);yy+=H;return}
+        if(P.center(k))px=CX[ci]+w/2-.5-runsW(r,1)/2;r.forEach(q=>{font(q.w,q.z);ink(q.c);doc.text(q.s,px,b);px+=tw(q.s)});yy+=H})});
+    line(X0,y+h,X1,y+h,last?"ink":"hair",last?.35:.22)}
+  // ---- the bottom of the last page
+  const SG=[[S.prep,"preparedBy","prep",36],[S.appr,"approvedBy","appr",36],[S.date,"date","date",26]].filter(s=>O[s[2]]),SW=SG.reduce((n,s)=>n+s[3],0)+Math.max(0,SG.length-1)*2.4;
+  const NW=SG.length?W-SW-2.4:W;font(5,8.8);const NT=O.notes?pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)):[],NZ=NT.length>5?7.2:8.8;if(NZ<8){font(5,NZ);NT.splice(0,NT.length,...pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)))}
+  const BH=O.notes||SG.length?Math.max(24,8.4+NT.length*NZ*PT2MM*1.32+2):0,RVH=P.revs.length?7+P.revs.length*5.2+3:0,BOT=288;
+  function bottom(){let y=BOT-BH;if(RVH){let r=y-RVH;say(S.revs,X0,r+3,6,7.6,"ink");r+=4.4;line(X0,r,X1,r,"hair",.25);P.revs.forEach(v=>{say(v.ix||"–",X0,r+3.7,7,8.4,"ink");say(v.d||"",X0+12,r+3.7,5,7.6,"mid");const wy=pnClean(v.why||"–");const z=fitZ(wy,5,7.8,W-90,4.8);say(wy,X0+34,r+3.7,5,z,"ink");say(v.who||"",X1,r+3.7,5,7.6,"mid","r");r+=5.2;line(X0,r,X1,r,"hair",.2)})}
+    if(!BH)return;if(O.notes){fill("card");doc.roundedRect(X0,y,NW,BH,2.6,2.6,"F");say(S.notes,X0+3.2,y+4.7,5,6.8,"mid");NT.forEach((s,i)=>say(s,X0+3.2,y+9.4+i*NZ*PT2MM*1.32,5,NZ,"ink"))}
+    let x=X1-SW;SG.forEach(([lb,k,,w])=>{pen("hair",.35);doc.roundedRect(x,y,w,BH,2.6,2.6,"S");say(lb,x+3.2,y+4.7,5,6.8,"mid");const v=pnClean(clean(a[k]));if(v){const z=fitZ(v,6,9.4,w-6,6);font(6,z);const q=wrap(v,w-6);q.forEach((s,i)=>say(s,x+3.2,y+BH-3.6-(q.length-1-i)*z*PT2MM*1.2,6,z,"ink"))}x+=w+2.4})}
+  // ---- pages
+  const LIM=286,LAST=BOT-BH-RVH-(BH||RVH?4:0);let i=0,pg=0;const n=ROWS.length;
+  while(true){if(pg)doc.addPage();let y=tHead(pg?runHead():head());
+    const fits=lim=>{let yy=y,k=0;while(i+k<n&&yy+ROWS[i+k].h<=lim+.01){yy+=ROWS[i+k].h;k++}return k},rem=n-i,last=fits(LAST)>=rem,take=last?rem:Math.max(1,Math.min(fits(LIM),Math.max(1,rem-1)));
+    for(let k=0;k<take;k++){rowOut(ROWS[i+k],y,i+k,k===take-1);y+=ROWS[i+k].h}i+=take;
+    if(last){let blank=n?O.blank:Math.min(12,Math.floor((LAST-y)/RH0));for(let b=0;b<blank&&y+RH0<=LAST;b++){y+=RH0;line(X0,y,X1,y,"hair",.22)}bottom();break}pg++}
+  const NP=doc.getNumberOfPages(),id=[clean(a.number),clean(a.index)?S.ix+" "+clean(a.index):""].filter(Boolean).join("  ·  ");
+  for(let p=1;p<=NP;p++){doc.setPage(p);const d=new Date();if(O.printed)say(`${S.printed} ${when(+d)} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`,X0,292.6,4,6.6,"mid");else if(p>1||NP>1)say(id,X0,292.6,4,6.6,"mid");if(NP>1||O.pageNo)say(`${p} / ${NP}`,X1,292.6,5,6.8,"mid","r")}
+  doc.setProperties({title:`${S.doc} ${clean(a.number)}`.trim(),creator:"BrocheStuff"});
+  doc.bsNew={P,logo:logoCut,draw:drawCut,CW:CW.slice(),F,X0,X1,rows:ROWS.map(r=>({h:r.h,x:r.x,c:r.c}))};return doc}

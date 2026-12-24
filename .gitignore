@@ -1,0 +1,4 @@
+build/dist/
+build/work/
+tests/nc/big.nc
+node_modules/
