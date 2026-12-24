@@ -56,4 +56,4 @@ BrocheStuff now does one thing: the tool sheet. The interface was rewritten from
 - About 35,000 random clicks and keys, to find what breaks
 - Not tested on a real Windows PC: the Windows part was tested on a simulation of it
 
-Older versions: see the [commits](https://github.com/achrxf/BrocheStuff/commits/v2.33.0).
+Older versions: see the [commits](https://github.com/achrxf/BrocheStuff/commits/d7441ab).

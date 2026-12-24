@@ -29,7 +29,7 @@ French and English, light and dark. Nothing is sent over the internet.
 
 ## Version 2
 
-The version with the tool crib, stock, production pages and accounts is kept in [`Archive/2.33`](Archive/2.33) and under the tag [`v2.33.0`](https://github.com/achrxf/BrocheStuff/tree/v2.33.0).
+The version with the tool crib, stock, production pages and accounts is kept in [`Archive/2.33`](Archive/2.33), with its source at commit [`d7441ab`](https://github.com/achrxf/BrocheStuff/tree/d7441ab).
 
 ## Building it
 
