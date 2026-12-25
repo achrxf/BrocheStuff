@@ -9,8 +9,8 @@ const pnClean=s=>String(s??"").replace(/∠/g,"°").replace(/⌀/g,"Ø").replace
 const pnLines=v=>pnClean(v).split("\n").map(x=>x.trim()).filter((x,i,A)=>x||A.slice(i+1).some(Boolean));
 
 function printPlan(data){
-  const EN=LANG==="en",S=EN?{doc:"Tool list",ix:"Index",ref:"Reference",prog:"Program",mach:"Machine",mat:"Material",ph:"Phase",pt:"Phase time",tt:"Total time",notes:"Notes",prep:"Prepared by",appr:"Approved by",date:"Date",ok:"Validated",no:"Not validated",page:"Page",printed:"Printed",revs:"Revisions",why:"Reason",by:"Validated by",ins:"Insert",loc:"Loc.",ready:"Ready",pm:"Prep  Mount"}
-    :{doc:"Fiche outils",ix:"Indice",ref:"Référence",prog:"Programme",mach:"Machine",mat:"Matière",ph:"Phase",pt:"Temps phase",tt:"Temps total",notes:"Remarques",prep:"Établi par",appr:"Approuvé par",date:"Date",ok:"Validée",no:"Non validée",page:"Page",printed:"Imprimé le",revs:"Révisions",why:"Motif",by:"Validé par",ins:"Plaq.",loc:"Empl.",ready:"Prêt",pm:"Prép.  Monté"};
+  const EN=LANG==="en",S=EN?{more:"continued",doc:"Tool list",ix:"Index",ref:"Reference",prog:"Program",mach:"Machine",mat:"Material",ph:"Phase",pt:"Phase time",tt:"Total time",notes:"Notes",prep:"Prepared by",appr:"Approved by",date:"Date",ok:"Validated",no:"Not validated",page:"Page",printed:"Printed",revs:"Revisions",why:"Reason",by:"Validated by",ins:"Insert",loc:"Loc.",ready:"Ready",pm:"Prep  Mount"}
+    :{more:"suite",doc:"Fiche outils",ix:"Indice",ref:"Référence",prog:"Programme",mach:"Machine",mat:"Matière",ph:"Phase",pt:"Temps phase",tt:"Temps total",notes:"Remarques",prep:"Établi par",appr:"Approuvé par",date:"Date",ok:"Validée",no:"Non validée",page:"Page",printed:"Imprimé le",revs:"Révisions",why:"Motif",by:"Validé par",ins:"Plaq.",loc:"Empl.",ready:"Prêt",pm:"Prép.  Monté"};
   const cfg=data.cols||normCfg(null),O=normOpt(cfg.opt);O.info=(cfg.opt&&Array.isArray(cfg.opt.info)?cfg.opt.info:O.info).filter(k=>INFOK.includes(k));
   const a=data.article||{},tools=realTools(data.tools),STY=cfg.style||{},hid=new Set(cfg.hidden||[]),J=cfg.joinTo||{};
   const all=["t",...(cfg.order||normOrder(null,cfg.extra||[]))],on=k=>k==="t"||!hid.has(k)&&(!k.startsWith("x_")||(cfg.extra||[]).some(x=>xKey(x.id)===k));
@@ -19,7 +19,7 @@ function printPlan(data){
   const label=k=>pnClean(clean((cfg.labels||{})[k])||({t:EN?"Tool":"Outil",corr:EN?"Offsets":"Corr.",ra:"R / °",code:"Code",loc:t("colLoc"),holder:t("colHolder"),insert:t("colIns")})[k]||colLabel(k,cfg));
   const fmt=(k,v)=>{if(k==="diameter"){const d=normDia(v);return d?"Ø"+d:v}if(k==="ra"){const r=normRA(v);return r.kind==="R"?"R"+r.val:r.kind==="A"?r.val+"°":v}if(k==="ls"||k==="oal")return v.replace(",",".").replace(/\s*\+\s*/g,"+");return /^(insert|code|asm)$/.test(k)?v.toUpperCase():v};
   // the look of each column: weight, size
-  const BASE={t:["d",12,"red"],asm:[6,8.6],op:[4,8.6],type:[7,9.4],diameter:[7,10.4],ra:[5,9.8],insert:[5,8.6],ls:[7,11.6],oal:[5,9.8],z:[5,9.8],holder:[5,9],code:[7,9.6],loc:[5,8.4],time:[5,8.8],life:[5,8.8]};
+  const BASE={t:["d",10,"red"],asm:[6,8],op:[4,8],type:[7,8.4],diameter:[7,9],ra:[5,8.8],insert:[5,8],ls:[7,9.8],oal:[5,8.8],z:[5,8.8],holder:[5,8.4],code:[7,8.6],loc:[5,7.8],time:[5,8.2],life:[5,8.2]};
   const SC={red:"red",blue:"blue",grey:"mid",green:"green"};
   const run=(k,s,sub)=>{const st=STY[k]||{},b=BASE[k]||[5,8.8];let w=b[0],z=sub?Math.min(b[1],7.8):b[1];if(st.b===true)w=7;else if(st.b===false)w=4;if(st.k)z*=st.k;return{s:st.u?String(s).toUpperCase():String(s),w,z,c:st.c&&SC[st.c]?SC[st.c]:b[2]||"ink"}};
   const lab=s=>({s,w:4,z:7,c:"mid"}),none=k=>[{s:"–",w:4,z:9,c:"soft"}];
@@ -72,11 +72,12 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   const SG=[[S.prep,"preparedBy","prep",38],[S.appr,"approvedBy","appr",38],[S.date,"date","date",25]].filter(s=>O[s[2]]),SW=SG.reduce((n,s)=>n+s[3],0);
   const NW=W-SW;font(5,9);const NT=O.notes?pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)):[],NZ=NT.length>5?7.4:9;if(NZ<8){font(5,NZ);NT.splice(0,NT.length,...pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)))}
   const BH=O.notes||SG.length?Math.max(23,8.8+NT.length*NZ*PT2MM*1.32+2):0,RVH=P.revs.length?7+P.revs.length*5.2+3:0,BOT=287;
-  const LIM=286,LAST=BOT-BH-RVH-(BH||RVH?4:0),TOP=20.4+24+(P.info.length?15.2:3.6)+7,DN=O.dens==="a"?1.28:O.dens==="c"?.82:1,GW0=O.pic!==false&&cols.includes("type")?8.2:0;
+  const LIM=286,LAST=BOT-BH-RVH-(BH||RVH?4:0),TOP=20.4+20.4+(P.info.length?15.2:3.6)+7,DN=O.dens==="a"?1.28:O.dens==="c"?.82:1,GW0=O.pic!==false&&cols.includes("type")?7.2:0;
   let F=1,CW=null;const SM=(f,tight)=>{const w=cols.map(k=>need(k,f,tight)),q=w.reduce((p,x)=>p+x,0);return q<=W+.01?w:null},nR0=tools.length+(O.blank||0);
-  // few tools: bigger, to be read from the machine. Many: smaller, never cut
-  if(nR0)for(const f of[1.24,1.16,1.08]){GW=GW0*f;const w=SM(f,false);if(w&&nR0*13.4*f*Math.min(1,DN)<=LAST-TOP){F=f;CW=w;break}}
-  if(!CW)for(const f of[1,.96,.92,.88,.84,.8,.76,.72,.68,.64,.6]){for(const g of f>=.88?[GW0*f,0]:[0]){for(const tight of[false,true]){GW=g;CW=SM(f,tight);if(CW)break}if(CW)break}if(CW){F=f;break}}
+  // the size asked for in the template (large only when it fits); smaller when there is no room, never cut
+  const CAP=O.txt==="s"?.9:1;
+  if(nR0&&O.txt==="l")for(const f of[1.3,1.24,1.16,1.08]){GW=GW0*f;const w=SM(f,false);if(w&&nR0*10.4*f*Math.min(1,DN)<=LAST-TOP){F=f;CW=w;break}}
+  if(!CW)for(const f of[1,.96,.9,.88,.84,.8,.76,.72,.68,.64,.6]){if(f>CAP)continue;for(const g of f>=.88?[GW0*f,0]:[0]){for(const tight of[false,true]){GW=g;CW=SM(f,tight);if(CW)break}if(CW)break}if(CW){F=f;break}}
   if(!CW){F=.6;GW=0;const w=cols.map(k=>need(k,F,true)),q=w.reduce((p,x)=>p+x,0);CW=w.map(x=>x*W/q)}
   {let left=W-CW.reduce((p,q)=>p+q,0);if(left>.05){// first up to the one-line width, then shared out
       const nat=cols.map(k=>need(k,F,false)),miss=nat.map((n,i)=>Math.max(0,n-CW[i])),ms=miss.reduce((p,q)=>p+q,0);if(ms>0){const g=Math.min(1,left/ms);CW=CW.map((w,i)=>w+miss[i]*g);left-=ms*g}
@@ -91,8 +92,10 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
       // one long word at the smallest size: cut into pieces rather than hidden
       const z=q.z*g;font(q.w,z);let c="";const parts=[];for(const ch of q.s){if(c&&tw(c+ch)>max-lw){parts.push(c);c=ch}else c+=ch}parts.push(c);parts.forEach((s,n)=>out.push(n?[{...q,s,z}]:[...lead,{...q,s,z}]))});return out};
   const lh=r=>Math.max(...r.map(q=>q.z),5)*PT2MM*1.2;
-  const roomy=DN,RH0=(F>1?13.4*F:tools.length>18?8.8:tools.length>14?9.8:tools.length>11?11:12.4)*roomy;
+  const roomy=DN,RH0=(F>1?10.4*F:tools.length>18?8.2:tools.length>14?8.8:9.6)*roomy;
   const ROWS=tools.map(x=>{const c=cols.map((k,i)=>lay(CELL.get(x)[k],k,i)),h=Math.max(RH0,...c.map(ls=>ls.reduce((n,r)=>n+lh(r),0)+3.2*roomy)),m=Math.min(h,Math.max(7,...c.map(ls=>ls.reduce((n,r)=>n+lh(r),0)+1.6)));return{x,c,h,m}});
+  // where a phase starts, the two lines around it stand a little apart
+  const apart=(R,p,v)=>{R[p]=v;R.h+=v;R.m+=v};ROWS.forEach((R,i)=>{if(R.x._ph){apart(R,"pt",1.5);if(i)apart(ROWS[i-1],"pb",1.5)}if(R.x._phE)apart(R,"pb",1.3)});
 
   // ---- the header of page 1
   // validated: black with its tick. Not validated: an empty frame. No colour needed to tell them apart
@@ -108,49 +111,54 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   function head(){let x=X0;const LG=O.logo&&logo?(pdfLogo()||logo):null;
     if(LG)try{const p=LG.p||doc.getImageProperties(LG.data),r=Math.min(30/p.width,9/p.height);doc.addImage(LG.data,LG.type,X0,10.2,p.width*r,p.height*r,"bslogo","FAST");logoCut=[X0,10.2,p.width*r,p.height*r];x=X0+p.width*r+4}catch(e){}
     say(S.doc,x,LG?16:14.4,6,9.4,"mid");pill(X1,10.6);
-    const ixW=21,tileX=X1-ixW,ty=20.4;fill("red");doc.roundedRect(tileX,ty,ixW,19.6,3.4,3.4,"F");font(6,7.4);doc.setTextColor(255,255,255);doc.text(S.ix,tileX+ixW/2-tw(S.ix)/2,ty+4.7);
-    const iv=pnClean(clean(a.index)||"–");const iz=fitZ(iv,"d",27,ixW-4,9);doc.setTextColor(255,255,255);doc.text(iv,tileX+ixW/2-tw(iv)/2,ty+11.7+iz*PT2MM*.25);
-    const right=tileX-(O.draw?52:5);if(O.draw){drawing(tileX-49,ty+1.5);drawCut=[tileX-49.6,ty+1,46,17.6]}
-    const num=pnClean(clean(a.number)||"–");const nz=fitZ(num,"d",33,right-X0,13);say(num,X0-.4,ty+10.4,"d",nz,"ink");
-    const des=clean(a.designation);let extra=0;if(des){const z=fitZ(des,5,11.5,right-X0,8);font(5,z);wrap(des,right-X0).forEach((s,i)=>{say(s,X0,ty+17.4+i*z*PT2MM*1.2,5,z,"mid");extra=i})}
-    let y=ty+24+Math.max(0,extra-0)*4.4;
-    if(P.info.length){const h=11.6;const tot=P.info.reduce((n,c)=>n+c[2],0);let ii=X0;
+    const ixW=18,tileX=X1-ixW,ty=20.4;fill("red");doc.roundedRect(tileX,ty,ixW,16.4,3,3,"F");font(6,6.8);doc.setTextColor(255,255,255);doc.text(S.ix,tileX+ixW/2-tw(S.ix)/2,ty+4.2);
+    const iv=pnClean(clean(a.index)||"–");const iz=fitZ(iv,"d",21,ixW-4,8);doc.setTextColor(255,255,255);doc.text(iv,tileX+ixW/2-tw(iv)/2,ty+9.9+iz*PT2MM*.25);
+    const right=tileX-(O.draw?52:5);if(O.draw){drawing(tileX-49,ty+.2);drawCut=[tileX-49.6,ty-.6,46,17.4]}
+    const num=pnClean(clean(a.number)||"–");const nz=fitZ(num,"d",25,right-X0,12);say(num,X0-.3,ty+8,"d",nz,"ink");
+    const des=clean(a.designation);let extra=0;if(des){const z=fitZ(des,5,10,right-X0,7.6);font(5,z);wrap(des,right-X0).forEach((s,i)=>{say(s,X0,ty+14.2+i*z*PT2MM*1.2,5,z,"mid");extra=i})}
+    let y=ty+20.4+Math.max(0,extra-0)*4.4;
+    if(P.info.length){const h=11;const tot=P.info.reduce((n,c)=>n+c[2],0);let ii=X0;
       // a value too long for one line makes the strip taller
-      font(7,9.6);const nat=P.info.map(c=>{font(7,9.6);const v=tw(pnClean(clean(a[c[1]])));font(4,7);return Math.max(18,tw(c[0])+7,v+7.4)}),ns=nat.reduce((p,q)=>p+q,0);
+      font(7,8.8);const nat=P.info.map(c=>{font(7,8.8);const v=tw(pnClean(clean(a[c[1]])));font(4,7);return Math.max(18,tw(c[0])+7,v+7.4)}),ns=nat.reduce((p,q)=>p+q,0);
       // each box gets what its text needs; the room left is shared
-      const cw=ns<=W?nat.map((n,i)=>n+(W-ns)*P.info[i][2]/tot):P.info.map((c,i)=>W*(nat[i]/ns*.6+c[2]/tot*.4));infoW=cw.slice();const val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],9.4];let z=fitZ(v,7,9.6,cw[i]-6.4,7.4);font(7,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(7,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
+      const cw=ns<=W?nat.map((n,i)=>n+(W-ns)*P.info[i][2]/tot):P.info.map((c,i)=>W*(nat[i]/ns*.6+c[2]/tot*.4));infoW=cw.slice();const val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],8.6];let z=fitZ(v,7,8.8,cw[i]-6.4,7.4);font(7,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(7,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
       const H=Math.max(h,...val.map(([w,z])=>7.6+w.length*z*PT2MM*1.18));pen("ink",.25);fill("tint");doc.roundedRect(X0,y,W,H,2.4,2.4,"FD");
       P.info.forEach((c,i)=>{if(i)line(ii,y,ii,y+H,"ink",PHAIR);say(c[0],ii+3.2,y+4.4,4,7,"mid");const [w,z]=val[i];w.forEach((s,n)=>say(s,ii+3.2,y+9+n*z*PT2MM*1.18,7,z,"ink"));ii+=cw[i]});y+=H}
     return y+3.6}
   // the next pages: one line
   function runHead(){const n=pnClean(clean(a.number)||"–");let x=X0+say(n,X0,15.4,"d",15,"ink")+3;if(clean(a.index)){const s=S.ix+" "+pnClean(clean(a.index));font(6,7.6);const w=tw(s)+4.4;fill("red");doc.roundedRect(x,11,w,5.6,1.6,1.6,"F");doc.setTextColor(255,255,255);doc.text(s,x+2.2,15);x+=w+3}
     const pw=pill(X1,10.9)||0,d=[clean(a.designation),clean(a.machine)].filter(Boolean).join("  ·  ");if(d){const mx=X1-pw-4-x,z=fitZ(d,5,8.4,mx,5.4);font(5,z);if(tw(d)<=mx)say(d,x,15,5,z,"mid");else wrap(d,mx).slice(0,2).forEach((s,i)=>say(s,x,12.9+i*2.7,5,z,"mid"))}return 20.6}
-  function tHead(y){let hh=6.4;const Hs=cols.map((k,i)=>{const s=P.label(k),mx=CW[i]-1.6;let z=fitZ(s,6,7.4,mx,6.4);font(6,z);let w=wrap(s,mx);const big=Math.max(...w.map(q=>tw(q)));if(big>mx){z*=mx/big;font(6,z);w=wrap(s,mx)}hh=Math.max(hh,2.6+w.length*z*PT2MM*1.2);return[w,z]});
-    Hs.forEach(([w,z],i)=>w.forEach((s,n)=>{const by=y+hh-1.9-(w.length-1-n)*z*PT2MM*1.2;P.center(cols[i])?say(s,CX[i]+CW[i]/2-.5,by,6,z,"mid","c"):say(s,CX[i]+(i?.4:0),by,5,z,"mid")}));line(X0,y+hh,X1,y+hh,"red",.6);return y+hh}
-  function rowOut(R,y,i,last){const {x,c,h}=R;if(O.zebra&&i%2){fill("band");doc.rect(X0-1.5,y,W+3,h,"F")}
-    if(x._total)line(X0,y,X1,y,"ink",.35);
+  function tHead(y,ex=0){let hh=6.4;const Hs=cols.map((k,i)=>{const s=P.label(k),mx=CW[i]-1.6;let z=fitZ(s,6,7.4,mx,6.4);font(6,z);let w=wrap(s,mx);const big=Math.max(...w.map(q=>tw(q)));if(big>mx){z*=mx/big;font(6,z);w=wrap(s,mx)}hh=Math.max(hh,2.6+w.length*z*PT2MM*1.2);return[w,z]});
+    Hs.forEach(([w,z],i)=>w.forEach((s,n)=>{const by=y+hh-1.9-(w.length-1-n)*z*PT2MM*1.2;P.center(cols[i])?say(s,CX[i]+CW[i]/2-.5,by,6,z,"mid","c"):say(s,CX[i]+(i?.4:0),by,5,z,"mid")}));line(X0,y+hh+ex,X1,y+hh+ex,"red",.6);return y+hh+ex}
+  // the phase, written in the line itself
+  function phase(y,v,more){line(X0,y,X1,y,"red",.5);let x=X0;v.forEach(p=>{const s=pnClean(p.l),z=fitZ(s,7,7.2,W*.5,5);font(7,z);const w=tw(s)+4;fill("red");doc.roundedRect(x,y-1.7,w,3.4,1,1,"F");doc.setTextColor(255,255,255);doc.text(s,x+2,y+z*PT2MM*.36);x+=w;
+    const q=more?S.more:p.also.length?"+ "+p.also.join(", "):"";if(q){const zq=fitZ(q,6,6.8,X1-x-3,4.6);font(6,zq);const wq=tw(q)+2.4;fill("white");doc.rect(x,y-1.5,wq,3,"F");say(q,x+1.2,y+zq*PT2MM*.36,6,zq,"ink");x+=wq}x+=1.4})}
+  function rowOut(R,y1,i,last){const {x,c}=R,pt=R.pt||0,y=y1+pt,h=R.h-pt-(R.pb||0);if(O.zebra&&i%2){fill("band");doc.rect(X0-1.5,y1,W+3,R.h,"F")}
+    if(x._total)line(X0,y1,X1,y1,"ink",.35);
     cols.forEach((k,ci)=>{const x0=CX[ci]+(ci?.4:0),w=CW[ci];
       if(k==="chk"){if(x._total)return;const nb=O.chk>1?2:1;pen("ink",.3);for(let b=0;b<nb;b++)doc.roundedRect(x0+.4+b*8,y+h/2-2.2,4.4,4.4,.8,.8,"S");return}
       if(k==="type"&&GW&&!x._total)pdfGlyph(doc,x.type,x0-GW*.24,y+h/2-GW*.56,GW*1.12);
       const Ls=c[ci],tot=Ls.reduce((n,r)=>n+lh(r),0);let yy=y+(h-tot)/2;
       Ls.forEach(r=>{const H=lh(r),z=Math.max(...r.map(q=>q.z)),b=yy+H/2+z*PT2MM*.36;let px=x0+(k==="type"&&!x._total?GW:0)+(r[0].dx||0);if(r[0].box){pen("red",.25);doc.roundedRect(x0,y+h/2-3,Math.max(6,w-3),6,.9,.9,"S");yy+=H;return}
         if(P.center(k))px=CX[ci]+w/2-.5-runsW(r,1)/2;r.forEach(q=>{font(q.w,q.z);ink(q.c);doc.text(q.s,px,b);px+=tw(q.s)});yy+=H})});
-    line(X0,y+h,X1,y+h,last?"ink":"hair",last?.55:PHAIR)}
+    line(X0,y1+R.h,X1,y1+R.h,last?"ink":"hair",last?.55:PHAIR)}
   function bottom(){let y=BOT-BH;if(RVH){let r=y-RVH;say(S.revs,X0,r+3,6,7.6,"ink");r+=4.4;line(X0,r,X1,r,"ink",.3);P.revs.forEach(v=>{say(v.ix||"–",X0,r+3.7,7,8.4,"ink");say(v.d||"",X0+12,r+3.7,5,7.6,"mid");const wy=pnClean(v.why||"–");const z=fitZ(wy,5,7.8,W-90,4.8);say(wy,X0+34,r+3.7,5,z,"ink");say(v.who||"",X1,r+3.7,5,7.6,"mid","r");r+=5.2;line(X0,r,X1,r,"ink",PHAIR)})}
     // one frame: the notes, then the signatures with room to sign
     if(!BH)return;const x0=O.notes?X0:X1-SW,fw=X1-x0;pen("ink",.25);doc.roundedRect(x0,y,fw,BH,2.4,2.4,"S");
     if(O.notes){say(S.notes,X0+3.2,y+4.6,4,7,"mid");NT.forEach((s,i)=>say(s,X0+3.2,y+9.4+i*NZ*PT2MM*1.32,5,NZ,"ink"))}
     let x=X1-SW;SG.forEach(([lb,k,,w],i)=>{if(i||O.notes)line(x,y,x,y+BH,"ink",PHAIR);say(lb,x+3.2,y+4.6,4,7,"mid");const v=pnClean(clean(a[k]));if(v){const z=fitZ(v,7,9.4,w-6,6);font(7,z);wrap(v,w-6).forEach((s,n)=>say(s,x+3.2,y+9.2+n*z*PT2MM*1.2,7,z,"ink"))}x+=w})}
   // ---- pages
-  let i=0,pg=0;const n=ROWS.length;
-  while(true){if(pg)doc.addPage();let y=tHead(pg?runHead():head());
+  let i=0,pg=0,ph=null;const n=ROWS.length;
+  while(true){if(pg)doc.addPage();// a page that starts in the middle of a phase says which one
+    const R0=ROWS[i],goOn=pg&&ph&&R0&&!R0.x._ph&&!R0.x._total;if(goOn)apart(R0,"pt",1.3);let y=tHead(pg?runHead():head(),R0&&(R0.x._ph||goOn)?1.2:0);const yT=y;
     // a few tools too many for the page: the lines close up a little rather than leave one alone on the next page
     {const R=ROWS.slice(i),T=R.reduce((n,r)=>n+r.h,0),M_=R.reduce((n,r)=>n+r.m,0),av=LAST-y-.05;if(T>av&&M_<=av){const g=(av-M_)/(T-M_);R.forEach(r=>{r.h=r.m+(r.h-r.m)*g})}}
     const fits=lim=>{let yy=y,k=0;while(i+k<n&&yy+ROWS[i+k].h<=lim+.01){yy+=ROWS[i+k].h;k++}return k},rem=n-i,last=fits(LAST)>=rem,take=last?rem:(()=>{const f=fits(LIM),left=rem-f;return Math.max(1,left<4&&f>8?rem-4:Math.min(f,Math.max(1,rem-1)))})();
-    for(let k=0;k<take;k++){rowOut(ROWS[i+k],y,i+k,k===take-1);y+=ROWS[i+k].h}i+=take;
+    for(let k=0;k<take;k++){rowOut(ROWS[i+k],y,i+k,k===take-1);y+=ROWS[i+k].h}
+    {let q=yT;for(let k=0;k<take;k++){const R=ROWS[i+k],v=R.x._ph;if(v)ph=v[v.length-1];if(v||!k&&goOn)phase(q,v||[ph],!v);q+=R.h;if(R.x._phE)phase(q,R.x._phE)}}i+=take;
     if(last){let blank=n?O.blank:Math.min(12,Math.floor((LAST-y)/RH0));for(let b=0;b<blank&&y+RH0<=LAST;b++){y+=RH0;line(X0,y,X1,y,"ink",PHAIR)}bottom();break}pg++}
   const NP=doc.getNumberOfPages(),id=[clean(a.number),clean(a.index)?S.ix+" "+clean(a.index):""].filter(Boolean).join("  ·  ");
   // a loose page must say what it belongs to
   for(let p=1;p<=NP;p++){doc.setPage(p);const d=new Date(),L1=[(p>1||NP>1)&&id,O.printed&&`${S.printed} ${when(+d)} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`].filter(Boolean).join("   ·   ");if(L1)say(L1,X0,292.2,4,7,"mid");if(NP>1||O.pageNo)say(`${S.page} ${p} / ${NP}`,X1,292.2,6,7.4,"mid","r")}
   doc.setProperties({title:`${S.doc} ${clean(a.number)}`.trim(),creator:"BrocheStuff"});
-  doc.bsNew={P,infoW,logo:logoCut,draw:drawCut,CW:CW.slice(),F,X0,X1,rows:ROWS.map(r=>({h:r.h,x:r.x,c:r.c}))};return doc}
+  doc.bsNew={P,infoW,logo:logoCut,draw:drawCut,CW:CW.slice(),F,X0,X1,rows:ROWS.map(r=>({h:r.h-(r.pt||0)-(r.pb||0),x:r.x,c:r.c}))};return doc}

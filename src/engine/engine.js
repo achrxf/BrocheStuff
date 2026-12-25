@@ -402,7 +402,7 @@ function makePDF(data){
   }
 
   // layout + paging (page 1: full header; next pages: a one-line running header)
-  const n=tools.length, rh=(n>17?9.6:11.6)*(OPT.dens==="c"?0.84:OPT.dens==="a"?1.2:1), LIMIT_LAST=REVH?REVY-3:(OPT.notes||OPT.sign||BLANK)?258:286, LIMIT=286, HS=tools.map(t=>rowHeight(t,rh));
+  const n=tools.length, rh=(n>17?9.6:11.6)*(OPT.dens==="c"?0.84:OPT.dens==="a"?1.2:1), LIMIT_LAST=REVH?REVY-3:(OPT.notes||OPT.sign||BLANK)?258:286, LIMIT=286, HS=tools.map((t,i)=>rowHeight(t,rh)+(t._ph?2.4:0)+(tools[i+1]&&tools[i+1]._ph||t._phE?2.4:0));
   let i=0,page=0;
   while(true){
     if(page>0)doc.addPage();
@@ -414,6 +414,7 @@ function makePDF(data){
     const rem=n-i, isLast=fitIn(LIMIT_LAST)>=rem;
     const take=isLast?rem:Math.max(1,Math.min(fitIn(LIMIT),rem-1));
     let yy=y;for(let k=0;k<take;k++){row(tools[i+k],yy,HS[i+k],i+k,k===take-1);yy+=HS[i+k]}
+    {let q=y;const mk=(v,at)=>{let x=X0;v.forEach(p=>{const s=pnClean(p.l)+(p.also.length?"  + "+p.also.join(", "):"");font("Plex5",7);const w=doc.getTextWidth(s)+3.4;fill([255,255,255]);doc.rect(x,at-1.7,w,3.4,"F");line(x,at-1.7,x+w,at-1.7,C.ink,.2);line(x,at+1.7,x+w,at+1.7,C.ink,.2);line(x,at-1.7,x,at+1.7,C.ink,.2);line(x+w,at-1.7,x+w,at+1.7,C.ink,.2);doc.setTextColor(...C.ink);doc.text(s,x+1.7,at+1);x+=w+1})};for(let k=0;k<take;k++){const R=tools[i+k];if(R._ph)mk(R._ph,q);q+=HS[i+k];if(R._phE)mk(R._phE,q)}}
     // nothing filled in yet: print empty ruled rows so the sheet can be filled by hand
     if(!n&&page===0&&BLANK){const RH=10.2,blank=Math.floor((286-y)/RH);
       for(let k=0;k<blank;k++){const yy=y+k*RH;line(X0,yy+RH,X1,yy+RH,k===blank-1?C.ink:[200,200,200],k===blank-1?0.45:0.25)}
@@ -540,7 +541,8 @@ function sheetModel(art){
     return{runs:R0.length?R0:[[" ",F(XL_SANS,8)]]}};
   const sCell=(k,last,z)=>st(`td_${k}_${last?1:0}${z?1:0}`,{f:F(XL_SANS,9),fill:z?ZEB:undefined,bd:{b:last?black:hair},h:k==="z"||k==="chk"?"center":"left",v:"center",wrap:1,ind:/^(type|holder|insert|x_)/.test(k)?1:0});
   const nT=tools.length,BL=O.blank||0;
-  tools.forEach((tl,i)=>{const rr=row(M.hs[i]||11.6),z=O.zebra&&i%2,last=i===nT-1&&!BL;KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,last,z),tl._total?(k==="t"?String(tl.t).toUpperCase():(clean(tl[k])||"")):cell(tl,k)))});
+  const phX=v=>{const q=row(4.4);put(q,T0,st("phx",{f:F(XL_SANS,7.6,1),bd:{b:hair},h:"left",v:"center"}),v.map(p=>p.l+(p.also.length?"  + "+p.also.join(", "):"")).join("   "));fillRow(q,T0,LAST,"phx");span(q,T0,q,LAST)};
+  tools.forEach((tl,i)=>{if(tl._ph)phX(tl._ph);const rr=row(M.hs[i]||11.6),z=O.zebra&&i%2,last=i===nT-1&&!BL;KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,last,z),tl._total?(k==="t"?String(tl.t).toUpperCase():(clean(tl[k])||"")):cell(tl,k)))});
   for(let b=0;b<BL;b++){const rr=row(M.rh||11.6),z=O.zebra&&(nT+b)%2,last=b===BL-1;KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,last,z),""))}
   if(!nT&&!BL){const rr=row(11.6);KEYS.forEach((k,ci)=>tcell(rr,ci,sCell(k,true,0),""))}
   // ---- the bottom block (revisions, notes, signatures) sits at the bottom of the last page, like the PDF
@@ -785,7 +787,7 @@ const INFOK=["reference","program","machine","material","phase","ptime","ttime"]
 const BLANKN=[0,2,4,6,8];
 const normOpt=o=>{o=o||{};const sg=o.sign!==false,b=(k,d)=>o[k]===undefined?d:!!o[k];
   return{info:Array.isArray(o.info)?INFOK.filter(k=>o.info.includes(k)):[...DEFINFO],notes:o.notes!==false,prep:b("prep",sg),appr:b("appr",sg),date:b("date",sg),
-    pageNo:!!o.pageNo,printed:b("printed",!!o.pageNo),revs:!!o.revs,logo:b("logo",true),draw:b("draw",true),pic:b("pic",true),tnotes:b("tnotes",true),zebra:!!o.zebra,locH:!!o.locH,chk:[1,2].includes(+o.chk)?+o.chk:0,dens:o.dens==="c"||o.dens==="a"?o.dens:"n",blank:BLANKN.includes(+o.blank)?+o.blank:0,
+    pageNo:!!o.pageNo,printed:b("printed",!!o.pageNo),revs:!!o.revs,logo:b("logo",true),draw:b("draw",true),pic:b("pic",true),ph:b("ph",true),txt:o.txt==="s"||o.txt==="l"?o.txt:"n",tnotes:b("tnotes",true),zebra:!!o.zebra,locH:!!o.locH,chk:[1,2].includes(+o.chk)?+o.chk:0,dens:o.dens==="c"||o.dens==="a"?o.dens:"n",blank:BLANKN.includes(+o.blank)?+o.blank:0,
     sign:b("prep",sg)||b("appr",sg)||b("date",sg)}};
 // joined columns (PDF): {column: the column it is drawn inside}. Before 2.12 a list: Ø, R and the insert went inside Type, others with the column before
 const JOINORD=["t","asm","corr","op","type","diameter","ra","insert","ls","oal","z","holder","code","loc","time","life"];
@@ -1109,7 +1111,7 @@ function ixDiff(A,B){const o={art:[],add:[],del:[],chg:[]};const nat=(a,b)=>Stri
   new Set([...ta.keys(),...tb.keys()]).forEach(T=>{const X=[...(ta.get(T)||[])],Y=[...(tb.get(T)||[])],J=x=>JSON.stringify(Object.entries(x).filter(([k])=>!["asmAuto","seq","man"].includes(k)).sort());
     const pair=f=>{for(let i=0;i<X.length;i++){const j=Y.findIndex(y=>f(X[i],y));if(j>=0){cmp(T,X[i],Y[j]);X.splice(i,1);Y.splice(j,1);i--}}};pair((x,y)=>J(x)===J(y));pair((x,y)=>clean(x.op)&&clean(x.op)===clean(y.op)&&clean(x.prog)===clean(y.prog));pair(()=>true);o.del.push(...X);o.add.push(...Y)});
   o.add.sort((a,b)=>nat(normT(a.t),normT(b.t)));o.del.sort((a,b)=>nat(normT(a.t),normT(b.t)));o.chg.sort((a,b)=>nat(a[0],b[0]));return o}
-const fLab=k=>k==="prog"?t("program"):k==="corrH"?"H":k==="corrD"?"D":k.startsWith("x_")?colLabel(k):(LABK.includes(k)?colLabel(k):t(k)||k);
+const fLab=k=>k==="ph"?"Phase":k==="prog"?t("program"):k==="corrH"?"H":k==="corrD"?"D":k.startsWith("x_")?colLabel(k):(LABK.includes(k)?colLabel(k):t(k)||k);
 const toolLine=x=>[normT(x.t),[clean(x.type),clean(x.diameter)?"Ø"+clean(x.diameter):"",clean(x.code)].filter(Boolean).join(" · ")].join("  ");
 const J_=x=>JSON.stringify(x), isObj_=x=>x&&typeof x==="object"&&!Array.isArray(x);
 function unionLog(a,b,cap){const seen=new Set(),out=[];for(const e of [...a,...b]){const s=J_(e);if(seen.has(s))continue;seen.add(s);out.push(e)}out.sort((x,y)=>(y.ts||0)-(x.ts||0));if(cap&&out.length>cap)out.length=cap;return out}
@@ -1208,9 +1210,10 @@ function sameMachGroups(){const G=new Map();db.articles.forEach(a=>{const k=numK
   const nat=(p,q)=>String(p).localeCompare(String(q),undefined,{numeric:true});return[...G.values()].filter(L=>L.length>1).map(L=>L.sort((p,q)=>nat(phList(p)[0]||"0",phList(q)[0]||"0")))}
 // merge: the first phase's sheet keeps everything, the others' tools follow as operations of their phase
 function mergeGroup(L){const base=L[0],others=L.slice(1),phs=phJoin(L.flatMap(a=>phList(a).length?phList(a):[]));
-  const tag=(x,a)=>{const p=phList(a).join(", ");if(!p)return x;const y={...x};y.op=clean(y.op)?`Ph.${p} · ${y.op}`:`Ph.${p}`;return y};
-  const many=L.some(a=>phList(a).length);let tools=realTools(base.tools).map(x=>many?tag(x,base):x);
-  others.forEach(a=>{realTools(a.tools).forEach(x=>tools.push(many?tag(JSON.parse(JSON.stringify(x)),a):JSON.parse(JSON.stringify(x))))});
+  // each sheet's first line says where its phase starts
+  const tag=(Ls,a)=>{const p=phList(a).join(", ");if(p&&Ls.length&&!Ls.some(x=>clean(x.ph)))Ls[0]={...Ls[0],ph:p};return Ls};
+  const many=L.some(a=>phList(a).length);let tools=many?tag(realTools(base.tools),base):realTools(base.tools);
+  others.forEach(a=>{const Ls=JSON.parse(JSON.stringify(realTools(a.tools)));tools.push(...(many?tag(Ls,a):Ls))});
   const wasDone=L.some(a=>a.status==="done");
   others.forEach(a=>addHist(base,"merged",{ix:(a.article.index||"")+(phList(a).length?" · Ph."+phList(a).join(","):""),snap:snapOf(a),note:"merge"}));
   base.tools=tools.length?tools:[{t:"T01"}];if(phs)base.article.phase=phs;

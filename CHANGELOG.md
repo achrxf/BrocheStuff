@@ -1,3 +1,17 @@
+# 4.2.0 (25 December 2026)
+
+## Phases
+- Where a phase starts is written in the line between two tools, not in a row of its own. Point at the line, left end, and click “+ Phase”, or right-click a tool. The next number is proposed, any text works
+- The PDF shows it in the same line. A tool already printed in an earlier phase is not repeated: it is named beside the phase (“PHASE 20 + T05, T08”). A page that starts in the middle of a phase says so
+- Excel cannot write in a border: the phase gets a slim band above its first tool
+- The mark stays in place when tools are moved, deleted, sorted or read again from a program. Sorting works inside each phase
+- One phase per program, in one click (menu of the table)
+- Joining the sheets of two phases marks where each one starts, and no longer writes the phase in the operations
+- The phase at the top of the sheet follows
+
+## The sheet
+- Smaller text and a smaller header. Text size in the template: small, normal, large
+
 # 4.1.0 (25 December 2026)
 
 A better printed sheet, and menus that behave.

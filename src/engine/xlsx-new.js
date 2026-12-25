@@ -13,25 +13,27 @@ function sheetModelNew(art){
   const IT=info.reduce((n,c)=>n+c[2],0),ib=[];{let x=X0;info.forEach((c,i)=>{x+=B.infoW?B.infoW[i]:(X1-X0)*c[2]/IT;ib.push(x)})}
   const SG=[[LB.prep,"preparedBy","prep",38],[LB.appr,"approvedBy","appr",38],[LB.date,"date","date",26]].filter(s=>O[s[2]]),SW=SG.reduce((n,s)=>n+s[3],0);
   const sgx=[];{let x=X1-SW;SG.forEach(g=>{sgx.push(x);x+=g[3]})}
-  addE(X1-21,1.6);[X1-70,...ib,...sgx].forEach(e=>addE(e,3.4));E.sort((p,q)=>p-q);
+  addE(X1-18,1.6);[X1-67,...ib,...sgx].forEach(e=>addE(e,3.4));E.sort((p,q)=>p-q);
   const at=x=>{let b=0,d=1e9;E.forEach((v,i)=>{const dd=Math.abs(v-x);if(dd<d){d=dd;b=i}});return b},sp=(x0,x1)=>{const i=at(x0),j=Math.max(i+1,at(x1));return[T0+i,T0+j-1]};
   const Wmm=[X0,...E.slice(1).map((v,i)=>v-E[i])],LAST=T0+E.length-2,TC=XS.slice(0,-1).map((x,i)=>sp(x,XS[i+1]));
   // header
-  row(9.5);const r2=row(6.4);row(3.6);const r4=row(12.4),r5=row(7),r6=row(2.4);row(2.6);
-  const [ix0,ix1]=sp(X1-21,X1),TX=T0+at(X1-(O.draw?70:21))-1;
+  row(9.5);const r2=row(6.4);row(3.6);const r4=row(10),r5=row(6.2),r6=row(2);row(2.6);
+  const [ix0,ix1]=sp(X1-18,X1),TX=T0+at(X1-(O.draw?67:18))-1;
   const lgw=O.logo&&logo&&B.logo?B.logo[2]:0,lx=E.findIndex(v=>v>=X0+lgw+1.5),lc=lgw?Math.min(LAST-3,T0+(lx<0?0:lx)):T0;
   box(r2,lc,r2,Math.max(lc,Math.min(TX,ix0-1)),st("doc",{f:F(9.4,6,"mid"),h:"left",v:"center"}),LB.doc);
   const [p0]=sp(X1-62,X1);if(p0>TX||p0>lc)box(r2,Math.max(p0,TX+1),r2,LAST,st("pill",{f:F(8,7,done?"green":"red"),h:"right",v:"center"}),done?["✓ "+LB.ok,P.stamp.ts?when(P.stamp.ts):"",P.stamp.who].filter(Boolean).join("  ·  "):"○ "+LB.no);
-  const num=pnClean(clean(a.number)||"–");box(r4,T0,r4,Math.max(T0,TX),st("num",{f:F(num.length>14?18:num.length>10?23:28,"d","ink"),h:"left",v:"center"}),num);
-  box(r5,T0,r5,Math.max(T0,TX),st("des",{f:F(clean(a.designation).length>45?8.6:11,5,"mid"),h:"left",v:"center",wrap:1}),clean(a.designation));
-  box(r4,ix0,r6,ix1,st("ix",{f:F(24,"d","white"),fill:COL.red,h:"center",v:"center",wrap:1}),{runs:[[LB.ix,F(7.6,6,"white")],["\n"+(clean(a.index)||"–"),F(24,"d","white")]]});
-  if(info.length){const ri=row(12);info.forEach((c,i)=>{const [c0,c1]=sp(i?ib[i-1]:X0,ib[i]),v=pnClean(clean(data.article[c[1]]));box(ri,c0,ri,c1,st("inf",{f:F(9.6,7,"ink"),fill:COL.tint,bd:{l:thin,r:thin,t:thin,b:thin},h:"left",v:"center",wrap:1,ind:1}),{runs:[[c[0],F(7.2,4,"mid")],["\n"+(v||" "),F(v.length>24?8:9.6,7,"ink")]]})});for(let c=T0;c<=LAST;c++)if(!R[ri].cells.some(q=>q.c===c))put(ri,c,"inf","")}
+  const num=pnClean(clean(a.number)||"–");box(r4,T0,r4,Math.max(T0,TX),st("num",{f:F(num.length>14?16:num.length>10?19:23,"d","ink"),h:"left",v:"center"}),num);
+  box(r5,T0,r5,Math.max(T0,TX),st("des",{f:F(clean(a.designation).length>45?8.2:10,5,"mid"),h:"left",v:"center",wrap:1}),clean(a.designation));
+  box(r4,ix0,r6,ix1,st("ix",{f:F(19,"d","white"),fill:COL.red,h:"center",v:"center",wrap:1}),{runs:[[LB.ix,F(7,6,"white")],["\n"+(clean(a.index)||"–"),F(19,"d","white")]]});
+  if(info.length){const ri=row(12);info.forEach((c,i)=>{const [c0,c1]=sp(i?ib[i-1]:X0,ib[i]),v=pnClean(clean(data.article[c[1]]));box(ri,c0,ri,c1,st("inf",{f:F(9.6,7,"ink"),fill:COL.tint,bd:{l:thin,r:thin,t:thin,b:thin},h:"left",v:"center",wrap:1,ind:1}),{runs:[[c[0],F(7.2,4,"mid")],["\n"+(v||" "),F(v.length>24?7.8:8.8,7,"ink")]]})});for(let c=T0;c<=LAST;c++)if(!R[ri].cells.some(q=>q.c===c))put(ri,c,"inf","")}
   row(3);
   // the table
   const HR=row(7);cols.forEach((k,i)=>box(HR,TC[i][0],HR,TC[i][1],st("th"+(P.center(k)?"c":""),{f:F(7.6,6,"mid"),bd:{b:rule},h:P.center(k)?"center":"left",v:"bottom",wrap:1}),P.label(k)));
-  const nR=B.rows.length;B.rows.forEach((q,i)=>{const rr=row(q.h),last=i===nR-1,z=O.zebra&&i%2;cols.forEach((k,ci)=>{const wb=q.c[ci]&&q.c[ci][0]&&q.c[ci][0][0]&&q.c[ci][0][0].box,s=st("td"+(P.center(k)||k==="chk"?"c":"")+(last?"l":"")+(z?"z":"")+(wb?"w":""),{f:F(9,5,"ink"),fill:z?COL.band:undefined,bd:wb?{l:thin,r:thin,t:thin,b:last?black:thin}:{b:last?black:hair},h:P.center(k)||k==="chk"?"center":"left",v:"center",wrap:1});
+  // a cell border cannot hold text: the phase gets a slim band, less than half a row
+  const band=v=>{const q=row(4.2);box(q,T0,q,LAST,st("phb",{f:F(7.6,7,"red"),fill:COL.tint,bd:{t:rule,b:hair},h:"left",v:"center"}),{runs:v.flatMap((p,i)=>[[(i?"     ":"")+p.l,F(7.6,7,"red")],[p.also.length?"   + "+p.also.join(", "):"",F(7.2,5,"ink")]]).filter(x=>x[0])})};
+  const nR=B.rows.length;B.rows.forEach((q,i)=>{if(q.x._ph)band(q.x._ph);const rr=row(q.h),last=i===nR-1,z=O.zebra&&i%2;cols.forEach((k,ci)=>{const wb=q.c[ci]&&q.c[ci][0]&&q.c[ci][0][0]&&q.c[ci][0][0].box,s=st("td"+(P.center(k)||k==="chk"?"c":"")+(last?"l":"")+(z?"z":"")+(wb?"w":""),{f:F(9,5,"ink"),fill:z?COL.band:undefined,bd:wb?{l:thin,r:thin,t:thin,b:last?black:thin}:{b:last?black:hair},h:P.center(k)||k==="chk"?"center":"left",v:"center",wrap:1});
       if(k==="chk"){box(rr,TC[ci][0],rr,TC[ci][1],s,q.x._total?"":Array(O.chk>1?2:1).fill("☐").join("   "));return}
-      const Ls=q.c[ci],runs=[];Ls.forEach((ln,n)=>ln.forEach((u,m)=>{if(u.s||n)runs.push([(n&&!m?"\n":"")+u.s,F(u.z*.97,u.w,u.c)])}));box(rr,TC[ci][0],rr,TC[ci][1],s,runs.length?{runs}:"")})});
+      const Ls=q.c[ci],runs=[];Ls.forEach((ln,n)=>ln.forEach((u,m)=>{if(u.s||n)runs.push([(n&&!m?"\n":"")+u.s,F(u.z*.97,u.w,u.c)])}));box(rr,TC[ci][0],rr,TC[ci][1],s,runs.length?{runs}:"")});if(q.x._phE)band(q.x._phE)});
   if(!nR)for(let b=0;b<8;b++){const rr=row(10);cols.forEach((k,ci)=>box(rr,TC[ci][0],rr,TC[ci][1],st("td",{f:F(9,5,"ink"),bd:{b:hair},h:"left",v:"center",wrap:1}),""))}
   for(let b=0;b<(nR?O.blank:0);b++){const rr=row(10);cols.forEach((k,ci)=>box(rr,TC[ci][0],rr,TC[ci][1],st("td",{f:F(9,5,"ink"),bd:{b:hair},h:"left",v:"center",wrap:1}),""))}
   // the bottom

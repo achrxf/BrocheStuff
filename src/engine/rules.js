@@ -22,8 +22,15 @@ const opsMerge=tools=>opsMergeCfg(tools);
 // one line per tool on paper. When the same T is not the same tool, nothing is hidden: another tool gets its own line, other lengths are written side by side.
 function mergeSafe(tools,cfg){const S=["type","diameter","ra","insert","holder","code"],J=["ls","oal","z","corrH","corrD"],out=[];opsGroups(tools).forEach(g=>{const P=[];g.forEach(x=>{const p=P.find(q=>q.every(y=>S.every(k=>!clean(x[k])||!clean(y[k])||rpNorm(k,x[k])===rpNorm(k,y[k]))));p?p.push(x):P.push([x])});
     P.forEach(q=>{const r=opsMergeCfg(q.map(x=>clean(x.t)?x:{...x}),cfg)[0];if(!r)return;const o={...r};J.forEach(k=>{const v=[...new Map(q.filter(x=>clean(x[k])).map(x=>[rpNorm(k,x[k]),clean(x[k])])).values()];if(v.length>1)o[k]=v.join(" / ")});out.push(o)})});return out}
-function pdfRowsOf(art){let R=realTools(art.tools);const c=cfgOf(art),T0=tplOf(art,"pdf");if(art.pdfGroup!=null?art.pdfGroup!==false:!T0||T0.group!==false)R=designOf(art)==="original"?opsMergeCfg(R,c):mergeSafe(R,c);return sortList(R,art.pdfSort||T0&&T0.sort)}
-function xlRowsOf(art){const c=cfgXlOf(art),TX=tplOf(art,"xl");let R;if(art.xlRows==="pdf"&&!TX)R=pdfRowsOf(art);else if(TX&&(art.xlRows==="pdf"||TX.rows==="tool")){R=realTools(art.tools);R=sortList(designXOf(art)==="original"?opsMergeCfg(R,c):mergeSafe(R,c),TX.sort)}else{R=realTools(art.tools).map(x=>x.prog&&xlManyProg(art)&&clean(x.op)?{...x,op:x.prog+" · "+x.op}:x);if(art.xlSort==="pdf")R=sortList(R,art.pdfSort);else if(TX&&TX.sort)R=sortList(R,TX.sort)}
+// a phase starts at a tool: its name is on that line (ph) and is written in the line above it, never in a row of its own.
+// Sorted or not, the phases stay in their order. A tool already printed in an earlier phase is not repeated: it is named beside the phase.
+const phTag=v=>{v=clean(v);return /^\d+[a-z]?$/i.test(v)?"PHASE "+v.toUpperCase():v};
+function phRows(art,cfg,make,sort){const A=art.tools||[];if(!A.some(x=>clean(x.ph))||cfg.opt&&cfg.opt.ph===false)return sortList(make(realTools(A)),sort);
+  const M=[{T:new Set()}],R=[];A.forEach(x=>{if(clean(x.ph))M.push({l:phTag(x.ph),T:new Set()});if(!realTools([x]).length)return;const m=M[M.length-1],y={...x,_sg:M.length};delete y.ph;if(clean(x.t))m.T.add(normT(x.t));R.push(y)});
+  const O=make(R),out=[];let wait=[];M.forEach((m,i)=>{const Ls=sortList(O.filter(x=>x._sg===i+1),sort),has=new Set(Ls.map(x=>normT(x.t)));if(m.l)wait.push({l:m.l,also:[...m.T].filter(T=>!has.has(T))});if(Ls.length){if(wait.length)Ls[0]={...Ls[0],_ph:wait};wait=[];out.push(...Ls)}});
+  if(wait.length&&out.length)out[out.length-1]={...out[out.length-1],_phE:wait};return out}
+function pdfRowsOf(art){const c=cfgOf(art),T0=tplOf(art,"pdf"),g=art.pdfGroup!=null?art.pdfGroup!==false:!T0||T0.group!==false;return phRows(art,c,R=>!g?R:designOf(art)==="original"?opsMergeCfg(R,c):mergeSafe(R,c),art.pdfSort||T0&&T0.sort)}
+function xlRowsOf(art){const c=cfgXlOf(art),TX=tplOf(art,"xl");let R;if(art.xlRows==="pdf"&&!TX)R=pdfRowsOf(art);else if(TX&&(art.xlRows==="pdf"||TX.rows==="tool"))R=phRows(art,c,Q=>designXOf(art)==="original"?opsMergeCfg(Q,c):mergeSafe(Q,c),TX.sort);else R=phRows(art,c,Q=>Q.map(x=>x.prog&&xlManyProg(art)&&clean(x.op)?{...x,op:x.prog+" · "+x.op}:x),art.xlSort==="pdf"?art.pdfSort:TX&&TX.sort)
   const T=R.length?tmTotal(R,c):null;return T?[...R,T]:R}
 const xlManyProg=art=>new Set((art.tools||[]).map(x=>x.prog).filter(Boolean)).size>1;
 
