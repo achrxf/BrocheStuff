@@ -47,7 +47,7 @@ async function listSnapshots(){if(DESK){const out=[];const rd=async(dir,re,f)=>{
     await rd(DIR+SEP+"Backups",/^avant-([34])\.0-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[2],m[3]-1,+m[4]),k:m[1]==="3"?"v2":"v3"}));await rd(DIR+SEP+"Backups",/^avant-zero-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(?:\d\d)?\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),k:"zero"}));return out.sort((a,b)=>b.ts-a.ts)}
   try{const m=await IDB.all("snaps");return[...m.values()].sort((a,b)=>b.ts-a.ts).map(s=>({id:s.ts,ts:s.ts,k:s.v==="avant-zero"?"zero":s.v==="avant-4.0"?"v3":s.v?"v2":"auto"}))}catch(e){return[]}}
 // start again: a full copy is written, read back and compared; only then the chosen parts are emptied. Returns where the copy is, or null and nothing changed.
-const ZERO={sheets:["articles","trash","artNotes","artTimes"],parts:["parts"],tools:["catalog","stockLog"],holders:["holders"],asm:["assemblies"],machines:["machines"]};
+const ZERO={sheets:["articles","trash","artNotes","artTimes"],parts:["parts"],tools:["catalog","stockLog","insCut"],holders:["holders"],asm:["assemblies"],machines:["machines"]};
 async function zeroCopy(){const tx=backupText(),d=new Date(),p=n=>String(n).padStart(2,"0"),n=`avant-zero-${stampOf(d)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.json`;try{
     if(DESK){const dir=DIR+SEP+"Backups";try{await Neutralino.filesystem.createDirectory(dir)}catch(e){}await Neutralino.filesystem.writeFile(dir+SEP+n,tx);return await Neutralino.filesystem.readFile(dir+SEP+n)===tx?{name:n,path:dir+SEP+n,text:tx}:null}
     const ts=+d;await IDB.put("snaps",ts,{ts,v:"avant-zero",json:tx});const s=await IDB.get("snaps",ts);return s&&s.json===tx?{name:n,text:tx}:null}catch(e){console.error("copy",e);return null}}

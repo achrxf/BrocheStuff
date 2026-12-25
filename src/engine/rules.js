@@ -13,7 +13,7 @@ function refreshCols(art){LAYCFG=cfgScr(art||null);const ex=LAYCFG.extra;COLS=[.
 
 // the order of the rows
 const tNum=v=>{const m=normT(v).match(/^T(\d+)/);return m?+m[1]:null},numOf=v=>{const m=String(v??"").replace(",",".").match(/-?\d+(?:\.\d+)?/);return m?parseFloat(m[0]):null};
-const SORTK={t:x=>tNum(x.t),type:x=>clean(x.type)||null,dia:x=>numOf(x.diameter),holder:x=>clean(x.holder)||null,code:x=>clean(x.code)||null,ls:x=>numOf(x.ls),loc:x=>locLines(x,LAYCFG).split("\n")[0]||null,seq:x=>typeof x.seq==="number"?x.seq:null};
+const SORTK={t:x=>tNum(x.t),type:x=>clean(x.type)||null,dia:x=>numD(x.diameter),holder:x=>clean(x.holder)||null,code:x=>clean(x.code)||null,ls:x=>numD(x.ls),loc:x=>locLines(x,LAYCFG).split("\n")[0]||null,seq:x=>typeof x.seq==="number"?x.seq:null};
 SORTK.diameter=SORTK.dia;SORTK.diaD=x=>{const n=numOf(x.diameter);return n==null?null:-n};SORTK.corr=x=>numOf(x.corrH);SORTK.asm=x=>clean(x.asm)||null;
 function sortList(Ls,k,dir){const f=SORTK[k]||(k?x=>{const n=clean(x[k]);return n===""?null:/^[\d.,]+$/.test(n)?numOf(n):n}:null);if(!f)return Ls;dir=dir||1;
   const cmp=(a,b)=>{if(a.v==null&&b.v==null)return a.i-b.i;if(a.v==null)return 1;if(b.v==null)return -1;const c=typeof a.v==="number"&&typeof b.v==="number"?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});return c*dir||(tNum(a.x.t)??1e9)-(tNum(b.x.t)??1e9)||a.i-b.i};
@@ -43,8 +43,8 @@ const xlManyProg=art=>new Set((art.tools||[]).map(x=>x.prog).filter(Boolean)).si
 const ptPrint=art=>c=>ppCols(c);
 function sheetData(art){const m=M(art.machineId),cfg=cfgOf(art);
   return{revs:cfg.opt&&cfg.opt.revs?revRows(art).slice(-5):null,article:{...art.article,machine:m?(normCone(m.cone)&&m.abbr?`${m.abbr} · ${normCone(m.cone)} · ${m.name}`:mLabel(m)):clean(art.article&&art.article.machine),ptime:phaseTimeOf(art)||"",ttime:(artTime(art)||{}).v||phasesSum(art)||""},
-    tools:withLoc(pdfRowsOf(art),cfg),cols:ppCols(printCfg(cfg,art)),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}}
-function xlData(art){const d=sheetData(art),X=printCfgX(cfgXlOf(art),art);d.tools=withLoc(xlRowsOf(art),cfgXlOf(art));d.cols=ppCols(X);d.revs=X.opt&&X.opt.revs?revRows(art).slice(-5):null;return d}
+    tools:outRows(withLoc(pdfRowsOf(art),cfg),cfg.opt),cols:ppCols(printCfg(cfg,art)),stamp:art.status==="done"?{done:1,ts:(art.validated&&art.validated.ts)||art.updatedAt,who:(art.validated&&art.validated.who)||""}:{done:0}}}
+function xlData(art){const d=sheetData(art),X=printCfgX(cfgXlOf(art),art);d.tools=outRows(withLoc(xlRowsOf(art),cfgXlOf(art)),X.opt);d.cols=ppCols(X);d.revs=X.opt&&X.opt.revs?revRows(art).slice(-5):null;return d}
 // a sheet keeps the look it was signed with: one validated before version 3 stays in the original design
 const makeSheetPDF=(data,design)=>design==="original"?makePDF(data):makePDFNew(data);
 
@@ -67,7 +67,7 @@ const rpLab=kLab;
 /* ---- what "Vérifier" looks at ---- */
 const CK_ART=["number","index","designation","reference","program","material","phase","preparedBy","approvedBy","date"];
 const CK_DEF={art:["number","designation","program"],tool:["type","diameter","ls","oal","holder","code"],sameOff:[],off:[]};
-const ckRules=()=>{const r=db.ckRules||{},A=(k)=>Array.isArray(r[k])?r[k]:CK_DEF[k];return{art:A("art"),tool:A("tool"),sameOff:A("sameOff"),off:A("off")}};
+const ckRules=()=>{const r=db.ckRules||{},A=(k)=>Array.isArray(r[k])?r[k]:CK_DEF[k];return{art:A("art"),tool:Array.isArray(r.tool)||holdOn()?A("tool"):CK_DEF.tool.filter(k=>k!=="holder"),sameOff:A("sameOff"),off:A("off")}};
 function ckVisK(art){const c=art?cfgScr(art):LAYCFG,out=[];visCols(c).forEach(k=>{if(k==="t"||k==="op"||k==="loc")return;if(k==="corr")out.push("corrH","corrD");else out.push(k)});return out}
 // every point has a key, so it can be accepted ("C’est voulu"): a difference comes back when its values change
 function ckIssues(art){const out=[],tools=art.tools||[],RU=ckRules(),OK=art.ckOk||{},mid=art.machineId,on=k=>!RU.off.includes(k),vis=new Set(ckVisK(art)),R=RU.tool.filter(k=>vis.has(k));
@@ -109,7 +109,7 @@ function asmPush(a,skip){let n=0,locked=0;db.articles.forEach(ar=>{if(ar===skip)
   if(ch){ar.updatedAt=Date.now();n++}});return{n,locked}}
 function asmMakeFor(art,rows){const Ls=asmList();let made=0,linked=0;rows.filter(x=>!clean(x.asm)&&asmReady(x)).forEach(x=>{let a=asmOfTool(x,art.machineId);
     if(a)linked++;else{const tool={};ASMF.forEach(k=>{if(clean(x[k]))tool[k]=String(x[k]).trim()});a={id:uid(),code:asmNext(),...(asmShared()?{}:{mid:art.machineId}),tool,sig:asmSig(tool),auto:0,src:art.id,keep:1,createdAt:Date.now()};Ls.push(a);made++}
-    x.asm=a.code;x.asmAuto=0;if(clean(x.t)&&!asmTn(a)[art.machineId])asmSetTn(a,art.machineId,x.t)});return{made,linked}}
+    x.asm=a.code;x.asmAuto=0;if(clean(x.t))magFree(a,art.machineId,x.t)});return{made,linked}}
 function asmUpdateFrom(a,x,art){const tool={};ASMF.forEach(k=>{const v=clean(x[k])?String(x[k]).trim():clean(a.tool[k])?a.tool[k]:"";if(v)tool[k]=v});const s=asmSig(tool),o=asmList().find(b=>b!==a&&b.sig===s&&(b.mid||"")===(a.mid||""));if(o)return{same:o.code};
   a.tool=tool;a.sig=s;a.updatedAt=Date.now();return asmPush(a,art)}
 

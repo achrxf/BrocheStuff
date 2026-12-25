@@ -5,9 +5,9 @@ const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,"0"
 const when=ts=>{if(!ts)return"";const d=new Date(ts);return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`};
 const clean=v=>{v=String(v??"").trim();return v==="/"||v==="-"||v==="—"?"":v};
 const normT=v=>{v=clean(v);const m=v.match(/^[Tt]?\s*0*(\d+)$/);return m?"T"+m[1].padStart(2,"0"):v.toUpperCase()};
-const normDia=v=>clean(v).replace(/^[øØ⌀Dd]\s*/,"").replace(",",".");
+const normDia=v=>{v=clean(v).replace(/^[øØ⌀Dd]\s*/,"").replace(",",".");return inOf(v)||v};
 function normRA(v){v=clean(v);if(!v)return{kind:"",val:""};
-  if(/^r/i.test(v))return{kind:"R",val:v.replace(/^r\s*/i,"").replace(",",".")};
+  const inch=inOf(v.replace(/^r\s*/i,""));if(inch)return{kind:"R",val:inch};if(/^r/i.test(v))return{kind:"R",val:v.replace(/^r\s*/i,"").replace(",",".")};
   if(/['°º]|deg/i.test(v))return{kind:"A",val:v.replace(/[^\d.,]/g,"").replace(",",".")};
   if(/^\d+([.,]\d+)?$/.test(v)&&parseFloat(v.replace(",","."))>=60)return{kind:"A",val:v.replace(",",".")};
   return{kind:"R",val:v.replace(",",".")}}
@@ -700,7 +700,8 @@ function indexBookParts(art){const L=ixVersions(art);
   return{L,parts:[...L.map(V=>({name:`${t("index")} ${V.ix||"—"}${V.cur&&V.act!=="validate"?" ("+t("ixDraftS")+")":""}`,md:modelOf(verArt(art,V)),va:verArt(art,V)})),{name:t("chgSheet"),md:changesModel(art)}]}}
 // live Excel preview: the same model as HTML, with Excel's column letters and row numbers around it
 async function xlFillImgs(root,art){const els=root.querySelectorAll("[data-xlimg]");if(!els.length)return;try{const md=modelOf(art),I=await imagesOf(art,md);els.forEach(e=>{const x=I[e.dataset.xlimg];if(x&&x.url)e.src=x.url;else e.remove()})}catch(e){}}
-function xlPreviewHTML(art){
+function xlPreviewHTML(art){return inLang(cfgXlOf(art).opt.lang,()=>xlPreviewHTML_(art))}
+function xlPreviewHTML_(art){
   const md=modelOf(art),{S,L}=md,px=w=>Math.round(w*7),pt=h=>Math.round(h*4/3);
   const fam=n=>n===XL_MONO||n==="Consolas"?"'IBM Plex Mono',Consolas,monospace":n===XL_COND||n==="Arial Narrow"?"Bahnschrift,'Arial Narrow',sans-serif":/^Segoe/.test(n)?"'Inter UI','Segoe UI',sans-serif":"'IBM Plex Sans','Segoe UI',Arial,sans-serif";
   const css=s=>{const f=s.f,b=s.bd||{},bd=(k,v)=>v?`border-${k}:${v[0]==="medium"?2:1}px solid #${v[1]};`:"";
@@ -725,7 +726,8 @@ function xlPreviewHTML(art){
 const PDFTAG="BSDATA1:";
 const b64u=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
 const u64b=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
-function sheetPDF(art){
+function sheetPDF(art){return inLang(cfgOf(art).opt.lang,()=>sheetPDF_(art))}
+function sheetPDF_(art){
   const doc=makeSheetPDF(sheetData(art),designOf(art)),a=art.article||{};
   const keep=["number","index","designation","reference","program","material","preparedBy","approvedBy","date","notes","phase","ptime"];
   const pack={v:1,article:Object.fromEntries(keep.filter(k=>clean(a[k])).map(k=>[k,a[k]])),machine:clean(sheetData(art).article.machine),
@@ -787,7 +789,7 @@ const INFOK=["reference","program","machine","material","phase","ptime","ttime"]
 const BLANKN=[0,2,4,6,8];
 const normOpt=o=>{o=o||{};const sg=o.sign!==false,b=(k,d)=>o[k]===undefined?d:!!o[k];
   return{info:Array.isArray(o.info)?INFOK.filter(k=>o.info.includes(k)):[...DEFINFO],notes:o.notes!==false,prep:b("prep",sg),appr:b("appr",sg),date:b("date",sg),
-    pageNo:!!o.pageNo,printed:b("printed",!!o.pageNo),revs:!!o.revs,logo:b("logo",true),draw:b("draw",true),pic:b("pic",true),ph:b("ph",true),txt:o.txt==="s"||o.txt==="l"?o.txt:"n",tnotes:b("tnotes",true),zebra:!!o.zebra,locH:!!o.locH,chk:[1,2].includes(+o.chk)?+o.chk:0,dens:o.dens==="c"||o.dens==="a"?o.dens:"n",blank:BLANKN.includes(+o.blank)?+o.blank:0,
+    pageNo:!!o.pageNo,printed:b("printed",!!o.pageNo),revs:!!o.revs,logo:b("logo",true),draw:b("draw",true),pic:b("pic",true),ph:b("ph",true),txt:o.txt==="s"||o.txt==="l"?o.txt:"n",lang:o.lang==="fr"||o.lang==="en"?o.lang:"",unit:o.unit==="mm"||o.unit==="b"?o.unit:"w",tnotes:b("tnotes",true),zebra:!!o.zebra,locH:!!o.locH,chk:[1,2].includes(+o.chk)?+o.chk:0,dens:o.dens==="c"||o.dens==="a"?o.dens:"n",blank:BLANKN.includes(+o.blank)?+o.blank:0,
     sign:b("prep",sg)||b("appr",sg)||b("date",sg)}};
 // joined columns (PDF): {column: the column it is drawn inside}. Before 2.12 a list: Ø, R and the insert went inside Type, others with the column before
 const JOINORD=["t","asm","corr","op","type","diameter","ra","insert","ls","oal","z","holder","code","loc","time","life"];
@@ -883,7 +885,7 @@ function decodeRef(ref,label){
   if(!TYPEMAP[cat]){cat="";sub=""}
   if(cat==="FT"&&/^D\d/.test(sub))sub="";
   if(!cat){const hit=LABELTYPE.find(([re])=>re.test(L))||LABELTYPE.find(([re])=>re.test(String(ref||"")));if(hit){cat=hit[1];sub=hit[2]}}
-  if(cat){const m=TYPEMAP[cat],pair=m[sub]||m._;out.type=pair[LANG==="en"?1:0]}
+  if(cat){const m=TYPEMAP[cat],pair=m[sub]||m._;out.type=pair[tyE()]}
   const coded=["FR","FT","AL","PT"].includes(toks[0]);
   const g=re=>{const m=R.match(re);return m?m[1]:""};
   if(coded){
@@ -899,10 +901,10 @@ function decodeRef(ref,label){
     const qc=g(/QC:?Ø?0*(\d+(?:[.,]\d+)?(?:[A-Z]\d)?)/);if(qc)out.shank="Ø"+qc.replace(",",".").replace(/([A-Z])(\d)$/,(m,a,b)=>a.toLowerCase()+b);
     const toolMat=/(?:^|-)CAR(?:-|$)/.test(R)||/CAR/.test(R)?"CAR":/HSS/.test(R)?"HSS":"";
     const rev=/(?:^|-)(REV|RECV)(?:-|$)/.test(R);
-    const GT={CAR:[LANG==="en"?"Carbide":"Carbure"],HSS:["HSS"]};
-    if(toolMat)out.grade=GT[toolMat][0]+(rev?(LANG==="en"?" · coated":" revêtu"):"");else if(rev)out.grade=LANG==="en"?"Coated":"Revêtu";
+    const GT={CAR:[tyE()?"Carbide":"Carbure"],HSS:["HSS"]};
+    if(toolMat)out.grade=GT[toolMat][0]+(rev?(tyE()?" · coated":" revêtu"):"");else if(rev)out.grade=tyE()?"Coated":"Revêtu";
     const WM={ALU:["Aluminium","Aluminium"],TIT:["Titane","Titanium"],ACI:["Acier","Steel"],INO:["Inox","Stainless"]};
-    const wm=toks.find(x=>WM[x]);if(wm)out.workMat=WM[wm][LANG==="en"?1:0];
+    const wm=toks.find(x=>WM[x]);if(wm)out.workMat=WM[wm][tyE()];
   }
   if(!out.diameter){const D=/Ø\s*(\d{1,3}(?:[.,]\d+)?)(?![\d.,]*\d{4})(?!\d)/;const m=L.match(D)||(L.match(/\bD\s+(\d{1,3}(?:[.,]\d+)?)(?!\d)/))||String(ref||'').match(D);if(m)out.diameter=nz(m[1])}
   if(!out.ra){const m=L.match(/\bR\s*(\d+(?:[.,]\d+)?)/);if(m&&parseFloat(m[1].replace(",","."))>0)out.ra="R"+nz(m[1]);else{const a=L.match(/A\s*(\d{2,3})°|(\d{2,3})°/);if(a)out.ra=nz(a[1]||a[2])+"°"}}
@@ -1015,20 +1017,22 @@ const TYPEWORDS=[
   [/BOR(E|ING)|ALESAGE|ALÉSAGE|TETE A ALESER|TÊTE À ALÉSER/,"TÊTE À ALÉSER","BORING HEAD"],[/DRILL|FORET/,"FORET","DRILL"],
   [/FACE ?MILL|SURFAC|PLAQUETTE|INSERT/,"FRAISE À SURFACER","FACE MILL"],[/T-?SLOT|SLOT ?MILL|3 ?TAILLES|DISQUE/,"FRAISE 3 TAILLES","SIDE MILL"],
   [/BULL|TORIQUE|END ?MILL|FLAT|FRAISE/,"FRAISE 2T","END MILL"]];
-const num_=s=>{if(s==null)return"";s=String(s).replace(",",".");const f=s.match(/^(\d+)\/(\d+)$/);if(f)return String(Math.round(+f[1]/+f[2]*25.4*100)/100);const v=parseFloat(s);return isNaN(v)?"":String(+v.toFixed(3))};
+const numMm=s=>num_(s);
+const num_=s=>{if(s==null)return"";s=String(s).replace(",",".");const f=s.match(/^(\d+)\/(\d+)$/);if(f)return inTxt(s);const v=parseFloat(s);return isNaN(v)?"":String(+v.toFixed(3))};
 function describeTool(txt){
   const T=" "+String(txt||"").toUpperCase().replace(/\s+/g," ")+" ",o={};
-  const tw=TYPEWORDS.find(([re])=>re.test(T));if(tw)o.type=LANG==="en"?tw[2]:tw[1];
-  let m=T.match(/[ØФ⌀]\s*(\d+(?:[.,]\d+)?)/)||T.match(/\bDIA(?:M|METER|METRE|\.)?\s*[-=:]?\s*(\d*[.,]?\d+)/)||T.match(/\b(\d+(?:[.,]\d*)?|\d+\/\d+)\s*(?:MM\s*)?(?:FLAT|BALL|BULL|END ?MILL|DRILL|FORET|FRAISE|CHAMF|SPOT|REAM|TAP|FACE|BORE|LOLLI|BARREL|THREAD)/)||T.match(/\bM(\d+(?:[.,]\d+)?)\s*(?:X\s*[\d.]+\s*)?(?:TAP|TARAUD|THREAD|RH|LH)/);
+  const tw=TYPEWORDS.find(([re])=>re.test(T));if(tw)o.type=tyE()?tw[2]:tw[1];
+  let m=T.match(/[ØФ⌀]\s*(\d+(?:[.,]\d+)?)/)||T.match(/\bDIA(?:M|METER|METRE|\.)?\s*[-=:]?\s*(\d*[.,]?\d+)/)||T.match(/(?<![\d.,\/])(\d*[.,]\d+|\d+(?:[.,]\d*)?|\d+\/\d+)\s*(?:(?:MM|"|''|INCH|IN)\s*)?(?:FLAT|BALL|BULL|END ?MILL|DRILL|FORET|FRAISE|CHAMF|SPOT|REAM|TAP|FACE|BORE|LOLLI|BARREL|THREAD)/)||T.match(/\bM(\d+(?:[.,]\d+)?)\s*(?:X\s*[\d.]+\s*)?(?:TAP|TARAUD|THREAD|RH|LH)/);
   if(!m&&!/\bH\d+\b/.test(T))m=T.match(/\bD\s*=?\s*(\d+(?:[.,]\d+)?)(?=[\s,R|)]|$)/);
-  if(m)o.diameter=num_(m[1]);
+  const ih=m=>{const q=T.slice(m.index+m[0].indexOf(m[1])+m[1].length);return/^\s*(?:"|''|INCH|IN\b|POUCE)/.test(q)&&inTxt(m[1])||num_(m[1])};
+  if(m)o.diameter=ih(m);
   const r=T.match(/\bC?R\s*=?\s*(\d*[.,]?\d+)(?!\s*PM)\b/)||T.match(/(\d*[.,]?\d+)\s*(?:RAD|RAYON)\b/)||T.match(/\bRAD(?:IUS)?\.?\s*[-=:]?\s*(\d*[.,]?\d+)/);
-  if(r&&!/RPM/.test(T.slice(Math.max(0,T.indexOf(r[0])-1),T.indexOf(r[0])+r[0].length+3)))o.ra="R"+num_(r[1]);
+  if(r&&!/RPM/.test(T.slice(Math.max(0,T.indexOf(r[0])-1),T.indexOf(r[0])+r[0].length+3)))o.ra="R"+ih(r);
   const ang=T.match(/(\d{2,3}(?:[.,]\d)?)\s*(?:°|DEG)/);if(!o.ra&&ang)o.ra=num_(ang[1])+"°";
-  if(!o.ra&&o.type&&/BOULE|BALL/.test(o.type)&&o.diameter)o.ra="R"+(+o.diameter/2);
+  if(!o.ra&&o.type&&/BOULE|BALL/.test(o.type)&&o.diameter)o.ra="R"+(isIn(o.diameter)?inTxt(String(+(inVal(o.diameter.slice(0,-1))/2).toFixed(4))):+o.diameter/2);
   const z=T.match(/\b([1-9])\s*(?:FL\b|FLUTES?|DENTS?|TEETH|Z\b)/)||T.match(/\bZ\s*=?\s*([1-9])\b/);if(z)o.z=z[1];
-  const ls=T.match(/(?:STICK ?OUT|SORTIE|\bLS)\s*[-=:]?\s*(\d+(?:[.,]\d+)?)/);if(ls)o.ls=num_(ls[1]);
-  const lt=T.match(/(?:\bOAL|\bLT|OVERALL(?: LENGTH)?|LONGUEUR TOTALE)\s*[-=:]?\s*(\d+(?:[.,]\d+)?)/);if(lt)o.oal=num_(lt[1]);
+  const ls=T.match(/(?:STICK ?OUT|SORTIE|\bLS)\s*[-=:]?\s*(\d+(?:[.,]\d+)?)/);if(ls)o.ls=ih(ls);
+  const lt=T.match(/(?:\bOAL|\bLT|OVERALL(?: LENGTH)?|LONGUEUR TOTALE)\s*[-=:]?\s*(\d+(?:[.,]\d+)?)/);if(lt)o.oal=ih(lt);
   // a code or a holder that exists in the app wins over guessing
   const words=T.split(/[\s|(),;:=]+/).filter(Boolean);
   const code=words.find(w=>w.length>=2&&C_(normCode(w)));if(code)o.code=normCode(code);
@@ -1044,7 +1048,7 @@ const looksNC=txt=>/(?:^|\n)\s*(?:N\d+\s*)?(?:T\d{1,4}\s*M0?6|M0?6\s*T\d{1,4})(?
 function parseCAMJson(obj){
   const list=Array.isArray(obj)?obj:Array.isArray(obj.data)?obj.data:[];if(!list.length)return null;
   return list.map((x,i)=>{const g=x.geometry||{},pp=x["post-process"]||{},ty=String(x.type||"")+" "+String(x.description||"");const d=describeTool(ty);
-    const n=pp.number||x.number||i+1;
+    const n=pp.number||x.number||i+1,num_=v=>x.unit==="inches"&&v?inTxt(String(+(+v).toFixed(4))):numMm(v);
     return{t:"T"+String(n).padStart(2,"0"),type:d.type||String(x.description||x.type||"").toUpperCase(),diameter:g.DC!=null?num_(g.DC):d.diameter||"",ra:g.RE?"R"+num_(g.RE):g.SIG?num_(g.SIG)+"°":d.ra||"",
       ls:"",oal:g.OAL!=null?num_(g.OAL):"",z:g.NOF!=null?String(g.NOF):"",holder:x.holder&&x.holder.description?String(x.holder.description):"",code:String(x["product-id"]||x.productId||"").toUpperCase(),cutLength:g.LCF!=null?num_(g.LCF):""}});
 }
@@ -1053,8 +1057,8 @@ const ncRows=tools=>{const ex=sheetCfg().extra,op=tools.some(x=>clean(x.op));ret
 const ASMF=["type","diameter","ra","insert","ls","oal","z","holder","code"];
 const asmList=()=>Array.isArray(db.assemblies)?db.assemblies:(db.assemblies=[]);
 const asmNv=v=>clean(v).toUpperCase().replace(/\s+/g," ");
-const asmSig=x=>ASMF.map(k=>k==="diameter"?normDia(x[k]):k==="code"?normCode(x[k]):asmNv(x[k])).join("|");
-const asmReady=x=>!!clean(x.holder)&&(!!clean(x.code)||(!!clean(x.type)&&!!clean(x.diameter)));
+const asmSig=x=>ASMF.map(k=>k==="diameter"||isIn(x[k])?cmpV(k,x[k]):k==="code"?normCode(x[k]):asmNv(x[k])).join("|");
+const asmReady=x=>(!holdOn()||!!clean(x.holder))&&(!!clean(x.code)||(!!clean(x.type)&&!!clean(x.diameter)));
 const asmKey=v=>{const m=/^\s*AS[\s-]*0*(\d{1,6})\s*$/i.exec(String(v||""));return m?"AS"+m[1].padStart(4,"0"):null};
 const asmFind=v=>{const k=asmKey(v);return k?asmList().find(a=>a.code===k)||null:null};
 const asmOfTool=(x,mid)=>{if(!asmReady(x))return null;const s=asmSig(x),F=asmList().filter(a=>a.sig===s&&asmFor(a,mid));return F.find(a=>a.mid)||F[0]||null};
@@ -1063,10 +1067,10 @@ function asmNext(){let n=0;asmList().forEach(a=>{const m=/^AS(\d+)$/.exec(a.code
 function asmFix(){const L=asmList(),seen=new Set();[...L].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(a=>{if(!a.sig)a.sig=asmSig(a.tool||{});if(!a.code||seen.has(a.code))a.code=asmNext();seen.add(a.code)})}
 const linesOf_=v=>String(v||"").split("\n").map(s=>s.trim()).filter(Boolean);
 const CRIBMAP=[["type","type"],["diameter","diameter"],["ra","ra"],["insert","insert"],["z","z"],["ls","ls"],["oal","oal"]];
-const fillSame=(k,a,b)=>{a=clean(a);b=clean(b);if(k==="diameter")return normDia(a)===normDia(b);if(k==="code")return normCode(a)===normCode(b);return asmNv(a.replace(/\n/g," "))===asmNv(b.replace(/\n/g," "))};
+const fillSame=(k,a,b)=>{a=clean(a);b=clean(b);if(k==="diameter"||k==="ra"&&(isIn(a)||isIn(b)))return cmpV(k,a)===cmpV(k,b);if(k==="code")return normCode(a)===normCode(b);if(k==="type")return tyKey(a)===tyKey(b);if(isIn(a)||isIn(b))return(isIn(a)?inMm(a):numD(a))===(isIn(b)?inMm(b):numD(b));return asmNv(a.replace(/\n/g," "))===asmNv(b.replace(/\n/g," "))};
 // what differs between a row and its assembly (the boxes the assembly fills)
 function asmDiffs(x){const a=clean(x.asm)&&asmFind(x.asm);if(!a)return null;return ASMF.filter(k=>clean(a.tool[k])&&!fillSame(k,x[k],a.tool[k]))}
-function cribTool(c){const o={};CRIBMAP.forEach(([tk,ck])=>{if(clean(c[ck]))o[tk]=c[ck]});return o}
+function cribTool(c){const o={};if(isIns(c)){if(clean(c.insert))o.insert=c.insert;return o}CRIBMAP.forEach(([tk,ck])=>{if(clean(c[ck]))o[tk]=c[ck]});return o}
 // the assemblies a row could be: every box the row has is the same in the assembly
 function asmFits(x,mid){if(clean(x.asm))return [];const F=ASMF.filter(k=>clean(x[k]));if(!F.some(k=>k==="code"||k==="holder"))return [];
   return asmList().filter(a=>asmFor(a,mid)&&F.every(k=>clean(a.tool[k])&&fillSame(k,x[k],a.tool[k])))}
@@ -1085,7 +1089,7 @@ const durF=s=>{if(s==null)return "";s=Math.round(s);const h=Math.floor(s/3600),m
 const durSum=vals=>{let tot=0,any=0;vals.forEach(v=>linesOf_(v).forEach(l=>{const s=durS(l);if(s!=null){tot+=s;any=1}}));return any?durF(tot):""};
 // lines with the same T are one tool
 function opsGroups(tools){const G=[],by=new Map();realTools(tools).forEach(x=>{const k=clean(x.t)?normT(x.t):"";if(!k){G.push([x]);return}if(by.has(k))by.get(k).push(x);else{const g=[x];by.set(k,g);G.push(g)}});return G}
-const cmpV=(f,v)=>{v=clean(v);if(!v)return "";if(f==="diameter")return normDia(v);if(f==="ra"){const r=normRA(v);return r.kind+r.val}return v.toUpperCase().replace(/\s+/g," ")};
+const cmpV=(f,v)=>{v=clean(v);if(!v)return "";if(f==="diameter"){const d=normDia(v);return isIn(d)&&inMm(d)!=null?String(inMm(d)):d}if(f==="ra"){const r=normRA(v);return r.kind+(isIn(r.val)?String(+inMm(r.val).toFixed(2)):r.val)}if(f==="type")return tyKey(v);if(isIn(v)&&inMm(v)!=null)return String(inMm(v));return v.toUpperCase().replace(/\s+/g," ")};
 function opsConflicts(tools){const out=[];opsGroups(tools).forEach(g=>{if(g.length<2)return;const k=normT(g[0].t);
   const diff=IDK.filter(f=>new Set(g.map(x=>cmpV(f,x[f])).filter(Boolean)).size>1);
   if(diff.length)out.push({t:k,fields:diff,txt:diff.map(f=>`${f==="corrH"?"H":f==="corrD"?"D":colLabel(f==="corrH"||f==="corrD"?"corr":f)} ${[...new Set(g.map(x=>clean(x[f])).filter(Boolean))].join(" / ")}`).join(" · ")})});return out}
@@ -1244,7 +1248,7 @@ function ncScan(text){
       if(h&&h[2]){o.k="hdr";o.ht=ncTkey(h[1]);o.hd=h[2].trim();return}o.k="cmt";return}
     o.k=bare?"blank":"code";o.u=code});
   const hdr=new Map();L.forEach(o=>{if(o.k==="hdr"&&!hdr.has(o.ht))hdr.set(o.ht,o.i)});
-  return{lines:L,calls,program,hdr}}
+  const G=L.find(o=>o.u&&/\bG2[01]\b/.test(o.u));return{lines:L,calls,program,hdr,inch:!!G&&/\bG20\b/.test(G.u)}}
 const ncBad=R=>{const ign=String((R&&R.ign)||"").split(/[,;]+/).map(w=>w.trim().toUpperCase()).filter(Boolean);return txt=>{const u=String(txt||"").toUpperCase().trim();return!u||ign.some(w=>u.includes(w))}};
 const ncCmt=(S,li)=>{const o=S.lines[li];return o?(o.k==="hdr"?o.hd:o.c.join(" ")).trim():""};
 // a comment that names a tool (a cutter word or a size), not an operation like PERCAGE or CONTOURNAGE
@@ -1303,9 +1307,9 @@ function ncBuild(S,R,ov,fname){R={...NCR_DEF,...(R||{})};ov=ov||{t:{},c:{}};ov.t
   const toolOf=T=>{if(tl.has(T))return tl.get(T);const o=ov.t[T]||{};let dl=-1,ds="none";
     if(o.dl!=null){dl=o.dl;ds=dl>=0?"pick":"none"}else if(dOfT.has(T))[dl,ds]=dOfT.get(T);
     else if(R.desc!=="none"){const h=S.hdr.get(T);if(h!=null&&!bad(L[h].hd)){dl=h;ds="hdr"}}
-    const d=dl>=0?ncDescFields(ncLineText(S,dl)):{};
+    const d=dl>=0?ncDescFields(ncLineText(S,dl)):{};if(S.inch)["diameter","ra","ls","oal"].forEach(k=>{const v=String(d[k]||"");if(/^R?\d*\.?\d+$/.test(v))d[k]=(v[0]==="R"?"R":"")+inTxt(v.replace("R",""))});
     const x={t:T,type:d.type||"",diameter:d.diameter||"",ra:d.ra||"",ls:d.ls||"",oal:d.oal||"",z:d.z||"",corrH:"",corrD:"",holder:d.holder||"",code:d.code||""};
-    const cc=x.code&&C_(x.code);if(cc){[["type","type"],["diameter","diameter"],["ra","ra"],["insert","insert"],["z","z"],["oal","oal"]].forEach(([a,b])=>{if(!x[a]&&cc[b])x[a]=cc[b]})}
+    const cc=x.code&&C_(x.code);if(cc){const cf=cribTool(cc);["type","diameter","ra","insert","z","oal"].forEach(k=>{if(!x[k]&&cf[k])x[k]=cf[k]})}
     // offsets: | H5 | D5 in the header, or G43 H / G41 D after the change
     const hl=S.hdr.has(T)?L[S.hdr.get(T)]:null;if(hl){const hh=hl.hd.match(/(?:^|\|)\s*H\s*(\d{1,4})\s*(?=\||$)/i),dd=hl.hd.match(/(?:^|\|)\s*D\s*(\d{1,4})\s*(?=\||$)/i);if(hh)x.corrH=String(+hh[1]);if(dd)x.corrD=String(+dd[1])}
     S.calls.forEach((c,ci)=>{if(c.t!==T)return;const end=S.calls[ci+1]?S.calls[ci+1].li:L.length;for(let j=c.li;j<end;j++){const u=L[j].u||"";if(!x.corrH){const h=u.match(/\bG43\b[^()]*?\bH\s*(\d{1,4})\b/);if(h)x.corrH=String(+h[1])}if(!x.corrD){const dd=u.match(/\bG4[12]\b[^()]*?\bD\s*(\d{1,4})\b/);if(dd)x.corrD=String(+dd[1])}if(x.corrH&&x.corrD)break}});
@@ -1344,11 +1348,12 @@ function rpPlan(art,progs,mode,keep){const have=realTools(art.tools),byT=new Map
 // programs in their order of operations (not the order the rows happen to be sorted in)
 function rpProgsOf(art){const m=new Map();(art.tools||[]).forEach((x,i)=>{if(!x.prog)return;const v=typeof x.seq==="number"?x.seq:1e9+i;if(!m.has(x.prog)||v<m.get(x.prog))m.set(x.prog,v)});
   return[...m.keys()].filter(p=>realTools(art.tools.filter(x=>x.prog===p)).length).sort((a,b)=>m.get(a)-m.get(b))}
-const numD=v=>{const m=String(v||"").replace(",",".").match(/\d+(?:\.\d+)?/);return m?+m[0]:null};
-const normR=v=>String(v||"").toUpperCase().replace(/\s+/g,"").replace(",",".").replace(/^R0*(?=\d)/,"R").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
+const numD=v=>{const q=String(v||"").match(/((?:\d+[\s-]+)?\d+\/\d+|\d*[.,]?\d+)\s*"/);if(q)return inMm(q[1]);const m=String(v||"").replace(",",".").match(/\d+(?:\.\d+)?/);return m?+m[0]:null};
+const normR=v=>isIn(v)?"R"+String(+inMm(v).toFixed(2)):String(v||"").toUpperCase().replace(/\s+/g,"").replace(",",".").replace(/^R0*(?=\d)/,"R").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
 const normTy=v=>String(v||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
-function cribMatches(x){const cat=db.catalog||[];if(!cat.length)return[];const ty=normTy(x.type),d=numD(x.diameter);if(!ty||d==null)return[];
+function cribMatches(x){const cat=db.catalog||[];if(!cat.length)return[];const ty=tyKey(x.type),d=numD(x.diameter);if(!ty||d==null)return[];
   const r=normR(x.ra);
-  return cat.filter(c=>normTy(c.type)===ty&&numD(c.diameter)===d).map(c=>({c,ex:!!r&&normR(c.ra)===r,sk:+c.stock||0}))
+  return cat.filter(c=>(numD(c.diameter)===d&&!isIns(c)&&tyKey(c.type)===ty)).map(c=>({c,ex:!!r&&normR(c.ra)===r,sk:+c.stock||0}))
     .sort((a,b)=>(b.ex-a.ex)||((b.sk>0)-(a.sk>0))||(b.sk-a.sk)||String(a.c.code).localeCompare(String(b.c.code),undefined,{numeric:true}))}
-const cribBest=x=>{const L=cribMatches(x),E=L.filter(m=>m.ex);return{all:L,best:E.length?E:L}};
+const cribIns=x=>{const ty=tyKey(x.type),d=cmpV("diameter",x.diameter),S=new Set();return!clean(x.type)||!clean(x.diameter)?[]:(db.insCut||[]).filter(k=>tyKey(k.type)===ty&&cmpV("diameter",k.diameter)===d&&!S.has(k.c)&&S.add(k.c)).map(k=>({c:C_(k.c),ex:!!clean(x.ra)&&cmpV("ra",k.ra)===cmpV("ra",x.ra),sk:0})).filter(m=>m.c)};
+const cribBest=x=>{const L=[...cribIns(x),...cribMatches(x)],E=L.filter(m=>m.ex);return{all:L,best:E.length?E:L}};

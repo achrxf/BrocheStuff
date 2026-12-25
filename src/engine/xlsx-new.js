@@ -37,9 +37,9 @@ function sheetModelNew(art){
   if(!nR)for(let b=0;b<8;b++){const rr=row(10);cols.forEach((k,ci)=>box(rr,TC[ci][0],rr,TC[ci][1],st("td",{f:F(9,5,"ink"),bd:{b:hair},h:"left",v:"center",wrap:1}),""))}
   for(let b=0;b<(nR?O.blank:0);b++){const rr=row(10);cols.forEach((k,ci)=>box(rr,TC[ci][0],rr,TC[ci][1],st("td",{f:F(9,5,"ink"),bd:{b:hair},h:"left",v:"center",wrap:1}),""))}
   // the bottom
-  const any=O.notes||SG.length||P.revs.length;if(any)row(6);
+  const any=O.notes||SG.length||P.revs.length;if(any)row(3);
   if(P.revs.length){const h=row(5);box(h,T0,h,LAST,st("rh",{f:F(7.6,6,"ink"),bd:{b:hair},h:"left",v:"center"}),LB.revs);P.revs.forEach(v=>{const q=row(5.4);box(q,T0,q,LAST,st("rv",{f:F(7.8,5,"ink"),bd:{b:hair},h:"left",v:"center",wrap:1}),{runs:[[(v.ix||"–")+"   ",F(8.4,7,"ink")],[(v.d||"")+"   ",F(7.6,5,"mid")],[v.why||"–",F(7.8,5,"ink")],[v.who?"   "+v.who:"",F(7.6,5,"mid")]].filter(x=>x[0])})});row(3)}
-  if(O.notes||SG.length){const nt=String(a.notes||""),nl=nt.split("\n").reduce((n,s)=>n+Math.max(1,Math.ceil(s.length/Math.max(30,(X1-X0-SW)/1.75))),0),q=row(Math.max(24,10+nl*4.2)),[n0,n1]=[T0,SG.length?Math.max(T0,T0+at(sgx[0])-1):LAST];
+  if(O.notes||SG.length){const nt=String(a.notes||""),nl=nt.split("\n").reduce((n,s)=>n+Math.max(1,Math.ceil(s.length/Math.max(30,(X1-X0-SW)/1.75))),0),q=row(Math.max(12,7+nl*4.2)),[n0,n1]=[T0,SG.length?Math.max(T0,T0+at(sgx[0])-1):LAST];
     if(O.notes)box(q,n0,q,n1,st("nt",{f:F(9,5,"ink"),bd:{l:thin,r:thin,t:thin,b:thin},h:"left",v:"top",wrap:1,ind:1}),{runs:[[LB.notes,F(7.2,4,"mid")],["\n"+(clean(nt)||" "),F(9,5,"ink")]]});
     SG.forEach((g,i)=>{const [c0,c1]=sp(sgx[i],sgx[i]+g[3]);if(i&&c0<=sp(sgx[i-1],sgx[i-1]+SG[i-1][3])[1])return;box(q,c0,q,c1,st("sg",{f:F(9.4,6,"ink"),bd:{l:thin,r:thin,t:thin,b:thin},h:"left",v:"top",wrap:1,ind:1}),{runs:[[g[0],F(7.2,4,"mid")],["\n"+(clean(a[g[1]])||" "),F(9.4,7,"ink")]]})})}
   const images=[],cuts={};if(B.logo){cuts.logo=B.logo;images.push({key:"logo",row:1,col:T0,offX:0,offY:0,wmm:B.logo[2],hmm:B.logo[3]})}
@@ -47,13 +47,13 @@ function sheetModelNew(art){
   return{S,rows,merges,HR,last:r,W:Wmm.map(mmW),Wmm,L:XL_L,images,cuts,neu:1,freeze:HR,page:{l:0,r:.39,t:0,b:.32,h:0,f:.12,foot:[O.printed?`&L&"${XN_SANS},Regular"&7&K3E3E44${LB.printed} &D &T`:"",`&R&"${XN_SANS},Regular"&7&K3E3E44&P / &N`].join("")}}}
 // the pictures (logo, drawing) come out of the PDF itself
 const XN_CACHE=new Map();
-async function xlImagesNew(art,md){const key=[LANG,logo?(logo.data||"").length:0,JSON.stringify(md.cuts)].join("|");if(XN_CACHE.has(key))return XN_CACHE.get(key);const out={};
-  if(!Object.keys(md.cuts).length)return out;try{const pdf=await pdfOpen({data:new Uint8Array(makePDFNew(xlData(art)).output("arraybuffer"))}),pg=await pdf.getPage(1),PX=8;
+async function xlImagesNew(art,md){const lg=cfgXlOf(art).opt.lang,key=[lg||LANG,logo?(logo.data||"").length:0,JSON.stringify(md.cuts)].join("|");if(XN_CACHE.has(key))return XN_CACHE.get(key);const out={};
+  if(!Object.keys(md.cuts).length)return out;try{const pdf=await pdfOpen({data:new Uint8Array(inLang(lg,()=>makePDFNew(xlData(art))).output("arraybuffer"))}),pg=await pdf.getPage(1),PX=8;
     for(const [k,[x,y,w,h]] of Object.entries(md.cuts)){const cv=document.createElement("canvas");cv.width=Math.ceil(w*PX);cv.height=Math.ceil(h*PX);const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.translate(-x*PX,-y*PX);await pg.render({canvasContext:g,viewport:pg.getViewport({scale:PX*25.4/72})}).promise;
       out[k]=await new Promise(res=>cv.toBlob(b=>b.arrayBuffer().then(q=>res({bytes:new Uint8Array(q),url:cv.toDataURL("image/png")})),"image/png"))}pdf.destroy();XN_CACHE.set(key,out)}catch(e){console.error(e)}return out}
 // one entry for both designs
-const modelOf=art=>designXOf(art)==="original"?sheetModel(art):sheetModelNew(art);
+const modelOf=art=>inLang(cfgXlOf(art).opt.lang,()=>designXOf(art)==="original"?sheetModel(art):sheetModelNew(art));
 const imagesOf=(art,md)=>md.neu?xlImagesNew(art,md):xlImages(art,md);
-async function sheetXLSX(art){const md=modelOf(art),imgs=await imagesOf(art,md),nm=L("Fiche outils","Tool list");
+async function sheetXLSX(art){const md=modelOf(art),imgs=await imagesOf(art,md),nm=inLang(cfgXlOf(art).opt.lang,()=>L("Fiche outils","Tool list"));
   return bookXLSX([{name:nm,title:`${nm} ${clean(art.article&&art.article.number)}`.trim(),md,imgs},{name:XL_RAW,md:rawModel(art),hidden:true}],0)}
 async function indexBook(art){const {L:V,parts}=indexBookParts(art);for(const p of parts)if(p.va)p.imgs=await imagesOf(p.va,p.md);return bookXLSX(parts,V.length-1)}

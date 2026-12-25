@@ -1,3 +1,24 @@
+# 4.4.0 (25 December 2026)
+
+Eight things asked for after the first real use.
+
+## New
+- The tool types have their own language, separate from the language of the app: Settings › General, or straight in the review of an imported list. A list already read in the other language is changed in one click, and can be undone
+- Each template has a language: a sheet can be printed in French when the app and the tools are in English, or the other way round. PDF and Excel each have theirs. Your own words can be given a translation in “My tool types”
+- Inches next to millimetres. 1/2", 0.5" or .5 in are kept as written, on the tools, the sheets, the imported lists and the programs (G20). 0.5" and 12.7 count as the same size. A template prints inch tools in inches, in mm or both. Tools an earlier version turned into mm can go back to inches in one click
+- Inserts. With the code of an insert, the line stays the cutter: type, Ø and radius are not touched. On an empty line the app asks which cutter carries it, and remembers
+- Each machine has its magazine: the tools in their T places, the free places, and next to them the tools that work on the machine without staying in it. Fill it by hand, from a sheet or from an Excel. The assemblies left the library, they live there
+- The list of holders can be switched off (Settings › General). The holder is then written freely, and a tool can be set up without one. Switched on again, it offers the holders found on the sheets
+- Phases on several machines: a bar shows every phase of the article and its machine. Changing the machine moves the lines of that phase to that machine’s sheet, both ways. When programs are read together, each can have its own machine
+
+## Better
+- The bottom of the PDF is less than half as high: 24 tools on a page instead of 22, and it grows only with the notes. The Excel follows
+- The same tool named in French on one line and in English on another is no longer a difference
+- Changing a T number on one sheet no longer changes the number of the tool on the machine
+
+## Fixed
+- A suggestion under the table could vanish because of an earlier click
+
 # 4.3.1 (25 December 2026)
 
 Found on a real Windows PC.

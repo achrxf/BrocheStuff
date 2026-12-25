@@ -71,8 +71,8 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   // ---- the bottom of the last page is measured first: the table takes what is left
   const SG=[[S.prep,"preparedBy","prep",38],[S.appr,"approvedBy","appr",38],[S.date,"date","date",25]].filter(s=>O[s[2]]),SW=SG.reduce((n,s)=>n+s[3],0);
   const NW=W-SW;font(5,9);const NT=O.notes?pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)):[],NZ=NT.length>5?7.4:9;if(NZ<8){font(5,NZ);NT.splice(0,NT.length,...pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)))}
-  const BH=O.notes||SG.length?Math.max(23,8.8+NT.length*NZ*PT2MM*1.32+2):0,RVH=P.revs.length?7+P.revs.length*5.2+3:0,BOT=287;
-  const LIM=286,LAST=BOT-BH-RVH-(BH||RVH?4:0),TOP=20.4+20.4+(P.info.length?15.2:3.6)+7,DN=O.dens==="a"?1.28:O.dens==="c"?.82:1,GW0=O.pic!==false&&cols.includes("type")?7.2:0;
+  const BH=O.notes||SG.length?Math.max(10.6,5.4+NT.length*NZ*PT2MM*1.28+1.4):0,RVH=P.revs.length?7+P.revs.length*5.2+3:0,BOT=288.6;
+  const LIM=287.6,LAST=BOT-BH-RVH-(BH||RVH?2.6:0),TOP=20.4+20.4+(P.info.length?15.2:3.6)+7,DN=O.dens==="a"?1.28:O.dens==="c"?.82:1,GW0=O.pic!==false&&cols.includes("type")?7.2:0;
   let F=1,CW=null;const SM=(f,tight)=>{const w=cols.map(k=>need(k,f,tight)),q=w.reduce((p,x)=>p+x,0);return q<=W+.01?w:null},nR0=tools.length+(O.blank||0);
   // the size asked for in the template (large only when it fits); smaller when there is no room, never cut
   const CAP=O.txt==="s"?.9:1;
@@ -144,9 +144,9 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
     line(X0,y1+R.h,X1,y1+R.h,last?"ink":"hair",last?.55:PHAIR)}
   function bottom(){let y=BOT-BH;if(RVH){let r=y-RVH;say(S.revs,X0,r+3,6,7.6,"ink");r+=4.4;line(X0,r,X1,r,"ink",.3);P.revs.forEach(v=>{say(v.ix||"–",X0,r+3.7,7,8.4,"ink");say(v.d||"",X0+12,r+3.7,5,7.6,"mid");const wy=pnClean(v.why||"–");const z=fitZ(wy,5,7.8,W-90,4.8);say(wy,X0+34,r+3.7,5,z,"ink");say(v.who||"",X1,r+3.7,5,7.6,"mid","r");r+=5.2;line(X0,r,X1,r,"ink",PHAIR)})}
     // one frame: the notes, then the signatures with room to sign
-    if(!BH)return;const x0=O.notes?X0:X1-SW,fw=X1-x0;pen("ink",.25);doc.roundedRect(x0,y,fw,BH,2.4,2.4,"S");
-    if(O.notes){say(S.notes,X0+3.2,y+4.6,4,7,"mid");NT.forEach((s,i)=>say(s,X0+3.2,y+9.4+i*NZ*PT2MM*1.32,5,NZ,"ink"))}
-    let x=X1-SW;SG.forEach(([lb,k,,w],i)=>{if(i||O.notes)line(x,y,x,y+BH,"ink",PHAIR);say(lb,x+3.2,y+4.6,4,7,"mid");const v=pnClean(clean(a[k]));if(v){const z=fitZ(v,7,9.4,w-6,6);font(7,z);wrap(v,w-6).forEach((s,n)=>say(s,x+3.2,y+9.2+n*z*PT2MM*1.2,7,z,"ink"))}x+=w})}
+    if(!BH)return;const x0=O.notes?X0:X1-SW,fw=X1-x0;pen("ink",.25);doc.roundedRect(x0,y,fw,BH,2,2,"S");
+    if(O.notes){say(S.notes,X0+3.2,y+3.7,4,6.6,"mid");NT.forEach((s,i)=>say(s,X0+3.2,y+8+i*NZ*PT2MM*1.28,5,NZ,"ink"))}
+    let x=X1-SW;SG.forEach(([lb,k,,w],i)=>{if(i||O.notes)line(x,y,x,y+BH,"ink",PHAIR);say(lb,x+3.2,y+3.7,4,6.6,"mid");const v=pnClean(clean(a[k]));if(v){let z=fitZ(v,7,9,w-6,6);font(7,z);let q=wrap(v,w-6);if(q.length>1&&8+(q.length-1)*z*PT2MM*1.15>BH-1){z=fitZ(v,7,z,w-6,3.6);font(7,z);q=wrap(v,w-6)}q.forEach((s,n)=>say(s,x+3.2,y+8+n*z*PT2MM*1.15,7,z,"ink"))}x+=w})}
   // ---- pages
   let i=0,pg=0,ph=null;const n=ROWS.length;
   while(true){if(pg)doc.addPage();// a page that starts in the middle of a phase says which one

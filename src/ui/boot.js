@@ -6,7 +6,7 @@ addEventListener("keydown",e=>{const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCas
     if(mod&&k==="e"){e.preventDefault();expPDF(cur);return}if(mod&&k==="p"){e.preventDefault();printSheet(cur);return}if(mod&&k==="i"){e.preventDefault();inspToggle();return}}
   if(!typing&&!mod&&!e.altKey&&!(document.activeElement&&document.activeElement.classList.contains("gw"))){if(k==="n"&&!sheet){e.preventDefault();newSheet(route.view==="mach"?route.id:null)}else if(k==="/"){const q=$("#l-q,#tl-q,#as-q");if(q){e.preventDefault();q.focus()}}else if(e.key==="Escape"&&sheet&&!menuEl)go(lastList)}});
 let rsT=null;addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(route.view==="sheet"&&cur){gridMeasure();selDraw();pvScale();pvLater()}},140)});
-document.addEventListener("focusout",()=>setTimeout(()=>{if(!document.activeElement||document.activeElement===document.body)sugHide()},4000));
+document.addEventListener("focusout",()=>{const s=$(".sug");if(s)setTimeout(()=>{if(s===$(".sug")&&(!document.activeElement||document.activeElement===document.body))sugHide()},4000)});
 // other tabs of the same browser
 addEventListener("storage",e=>{if(DESK||!e.key||e.key!==NS+DBKEY||!e.newValue||saveT)return;try{const d=JSON.parse(e.newValue);if(d&&Array.isArray(d.machines)&&!G.ed&&!WINS.length){db={lastBackup:0,...d};ensureDB();if(cur){const n=A(cur.id);cur=null;if(!n)location.hash="#";else cur=n}render()}}catch(x){}});
 function stop(h,p,acts){document.body.classList.add("stopped");$("main").innerHTML=`<div class="empty"><span class="mark big"></span><h2>${h}</h2><p>${p}</p><div class="acts">${acts||""}</div></div>`;$("#app").classList.add("noside")}
