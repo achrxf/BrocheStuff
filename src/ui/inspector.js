@@ -1,6 +1,6 @@
 /* ---------- the panel on the right: preview, columns, check, history ---------- */
 const IT={tab:"view",pv:lsGet("bs3.pv")||"pdf",run:0,t:null,doc:null};
-function inspToggle(on){const v=on==null?!inspOpen():on;lsSet("bs3.insp",v?"1":"0");const e=$(".edb");if(!e)return;e.classList.toggle("noinsp",!v);$("#b-insp").classList.toggle("on",v);if(v)inspDraw();setTimeout(()=>{gridMeasure();selDraw()},380)}
+function inspToggle(on){const v=on==null?!inspOpen():on;if(inspNar())inspN=v;else lsSet("bs3.insp",v?"1":"0");const e=$(".edb");if(!e)return;e.classList.toggle("noinsp",!v);$("#b-insp").classList.toggle("on",v);if(v)inspDraw();setTimeout(()=>{gridMeasure();selDraw()},380)}
 function inspTab(k){IT.tab=k;if(!inspOpen())inspToggle(true);else inspDraw();const b=$(".ibody");if(b)b.scrollTop=0}
 function inspWire(){const w=+lsGet("bs3.iw")||0;const I=$(".insp");if(w)I.style.setProperty("--iw",w+"px");$("#b-insp").classList.toggle("on",inspOpen());const g=$(".igrip");
   g.onpointerdown=e=>{e.preventDefault();g.setPointerCapture(e.pointerId);const x0=e.clientX,w0=I.offsetWidth;I.classList.add("drag");let n=w0;g.onpointermove=v=>{n=Math.round(Math.max(300,Math.min(innerWidth*.62,w0+x0-v.clientX)));I.style.setProperty("--iw",n+"px");gridMeasure();selDraw();pvScale()};g.onpointerup=()=>{g.onpointermove=g.onpointerup=null;I.classList.remove("drag");lsSet("bs3.iw",n);if(IT.tab==="view")pvLater()}};g.ondblclick=()=>{lsSet("bs3.iw","");I.style.removeProperty("--iw");gridMeasure();selDraw();pvLater()}}

@@ -1,3 +1,27 @@
+# 4.1.0 (25 December 2026)
+
+A better printed sheet, and menus that behave.
+
+## The sheet
+- Bigger, bolder tool numbers, diameters and lengths. The text grows when there are few tools
+- Colours that also work on a black and white printer: dark red, dark green, dark grey. Validated is a full badge with a tick, not validated an empty dashed one, so nothing depends on the colour
+- A small drawing of each tool next to its type, when there is room (Templates, Look)
+- The lines close up a little when that saves a page, and the last page never holds one tool alone
+- A length to measure is a box to write in, in the PDF and in Excel
+- Notes and signatures in one frame, with room to sign
+- The article, its index and the page number at the bottom of every sheet of more than one page
+
+## Menus
+- All the menus redrawn: icons and text lined up, a tick on the right, calmer colours, arrows, first letters, and a search in the long ones
+- Every list of choices opens the same menu instead of the one of Windows
+- Suggestions come only while typing, and never choose by themselves
+
+## Fixed
+- Stray lines and crooked text in the menus (since 4.0)
+- A menu could close by itself when the page was still scrolling
+- On a window under 1180 px, the page did not use the whole width and the side panel hid part of the sheet
+- Phone: set-up page, titles and buttons
+
 # 4.0.0 (25 December 2026)
 
 Set everything up once, then only make sheets.

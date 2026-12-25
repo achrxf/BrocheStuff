@@ -12,7 +12,9 @@ function undoBtns(){const U=cur&&unOf(cur),lk=roS(),b=$("#b-undo"),r=$("#b-redo"
 // something changed: noted in the history (one line per working session), saved, shown
 function changed(o={}){if(!cur)return;touch(cur);const H=cur.history||(cur.history=[]),h=H[0],T=o.t||[],F=o.f||[];if(h&&h.act==="edit"&&Date.now()-h.ts<30*6e4&&!h.snap){h.f=[...new Set([...(h.f||[]),...F])];h.t=[...new Set([...(h.t||[]),...T])].sort(natCmp);h.ts=Date.now()}else if(H.length>1||h&&h.act!=="create"||Date.now()-(cur.createdAt||0)>30*6e4)addHist(cur,"edit",{f:F,t:[...new Set(T)].sort(natCmp)});saveDB();toolCount();checkLater();pvLater();undoBtns();const n=$(".bar .ttl b");if(n)n.textContent=sheetName(cur)}
 
-const inspOpen=()=>{const v=lsGet("bs3.insp");return v==null?innerWidth>1360:v==="1"};
+// beside the sheet when there is room; on a narrow window it covers the sheet, so it only opens when asked for
+let inspN=false;const inspNar=()=>innerWidth<=1180,inspOpen=()=>{if(inspNar())return inspN;const v=lsGet("bs3.insp");return v==null?innerWidth>1360:v==="1"};
+{let n=inspNar();addEventListener("resize",()=>{if(n===inspNar())return;n=inspNar();inspN=false;const e=$(".edb");if(e&&e.classList.contains("noinsp")===inspOpen())inspToggle(inspOpen())})}
 function leaveSheet(){edEnd(true);if(!cur)return;pvStop();cur=null;G.sel=null;G.prog=null;G.hi=false;refreshCols(null);ckLast=null}
 function openSheet(a){if(!a){go("#");return}if(cur!==a){leaveSheet();cur=a;G.sel=null;G.prog=null}refreshCols(a);if(!a.tools.length)a.tools=[{t:"T01"}];const m=$("main");
   m.innerHTML=`<div class="bar">${sideBtn()}<button class="ib" id="b-back" title="${esc(L("Retour aux fiches","Back to the sheets"))}" aria-label="${esc(L("Retour aux fiches","Back to the sheets"))}">${ic("back")}</button><div class="ttl"><span><b></b></span><span id="b-ix"></span></div><span id="b-state"></span><span class="savest" data-k="idle"></span><span class="sp"></span>

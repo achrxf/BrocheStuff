@@ -1,0 +1,29 @@
+// The menus, the lists of choices, the suggestions, the narrow window and the colours of the print
+const path=require("path"),{chromium}=require("playwright");
+(async()=>{let ok=0,ko=0;const t=(n,c,x)=>{c?ok++:(ko++,console.log("KO",n,x===undefined?"":JSON.stringify(x)))};
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:1440,height:900}}),err=[];p.on("pageerror",e=>err.push(e.message));p.setDefaultTimeout(5000);
+await p.goto("file://"+path.resolve(__dirname,"../build/dist/demo.html"));await p.waitForTimeout(900);const E=(f,a)=>p.evaluate(f,a),w=n=>p.waitForTimeout(n),K=k=>p.keyboard.press(k);
+// a menu
+await E(()=>go("#a-demo4417"));await w(700);await p.click("#b-more");await w(120);
+t("one line of icons and text",await E(()=>{const B=$$(".menu button"),x=B.map(b=>b.querySelector(".ml").getBoundingClientRect().left|0);return new Set(x).size===1&&B.length>3}));
+t("no stray grid in a menu",await E(()=>$$(".menu button *").every(e=>getComputedStyle(e).borderTopWidth==="0px")));
+t("first one is ready",await E(()=>document.activeElement===$(".menu button")));await K("ArrowUp");t("goes round",await E(()=>document.activeElement===$$(".menu button").at(-1)));await K("Home");await K("End");t("End",await E(()=>document.activeElement===$$(".menu button").at(-1)));
+await K("h");t("a letter jumps",await E(()=>/^Historique/.test(document.activeElement.textContent)),await E(()=>document.activeElement.textContent));await K("Escape");t("Escape closes and gives focus back",await E(()=>!$(".menu")&&document.activeElement.id==="b-more"));
+for(const [vw,vh] of [[1440,900],[1100,620],[390,700]]){await p.setViewportSize({width:vw,height:vh});await w(500);for(const s of ["#b-more","#b-exp,[id=b-export]"]){if(!await p.locator(s).first().isVisible().catch(()=>false))continue;await p.locator(s).first().click();await w(120);t(`inside the window ${vw} ${s}`,await E(()=>{const m=$(".menu");if(!m)return true;const r=m.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}));await E(()=>closeMenu())}t("full width "+vw,await E(()=>Math.abs($("main").getBoundingClientRect().right-innerWidth)<2));if(vw<1180)t("panel does not hide the sheet "+vw,await E(()=>$(".edb").classList.contains("noinsp")))}
+await p.setViewportSize({width:1440,height:900});await w(400);
+// a list of choices
+await E(()=>go("#asm"));await w(400);await p.click("#as-m");await w(120);t("list opens as our menu",await E(()=>$$(".menu.pk button").length===$("#as-m").options.length&&!!$('.menu [aria-checked=true]')));await p.click(".menu.pk button:nth-child(3)");await w(300);t("choice kept",await E(()=>$("#as-m").selectedIndex===2&&!$(".menu")));
+await p.click("#as-m");await w(100);await p.click("#as-m",{force:true});await w(150);t("second click closes",await E(()=>!$(".menu")));await p.focus("#as-m");await K("ArrowDown");await w(100);await K("ArrowDown");await K("Enter");await w(300);t("keyboard choice",await E(()=>$("#as-m").selectedIndex===3),await E(()=>$("#as-m").selectedIndex));await p.focus("#as-m");await K("Enter");await w(100);await K("Escape");await w(100);t("Escape keeps the value",await E(()=>$("#as-m").selectedIndex===3&&!$(".menu")));
+// long lists are searched
+await E(()=>{window._pick=null;menu({x:300,y:200},Array.from({length:40},(_,i)=>({l:"Machine é"+i,fn:()=>{window._pick=i}})))});await w(100);await p.keyboard.type("e27");await w(80);t("search",await E(()=>$$(".menu button").filter(b=>!b.hidden).length===1));await K("Enter");t("Enter takes it",await E(()=>window._pick===27));
+// suggestions
+await p.click("#as-new");await w(300);await p.click("#as-code");t("nothing on focus",await E(()=>!$(".cb")));await p.keyboard.type("f04");await w(120);t("suggestions while typing",await E(()=>{const n=$$(".cb button").length;return n>0&&n<=8}));t("none chosen for you",await E(()=>!$(".cb .hot")));await K("Escape");t("Escape hides them only",await E(()=>!$(".cb")&&!!$("#as-code")));
+await p.fill("#as-code","");await p.click("#as-code");await p.keyboard.type("f048");await w(100);const has=await E(()=>!!$(".cb"));if(has){await K("ArrowDown");await K("Enter")}else await K("Tab");await w(200);t("the tool fills in",await E(()=>$("#as-code").value.toUpperCase()==="F048"&&/FRAISE/.test($("#as-type").value)),await E(()=>[$("#as-code").value,$("#as-type").value]));t("no native list left",await E(()=>document.activeElement.getAttribute("list")===null));await K("Escape");await w(300);
+// the colours of the sheet stay readable without colour: dark for anything drawn or written, very light for what is behind
+const col=await E(()=>Object.entries(PN).map(([k,[r,g,b]])=>[k,Math.round((.299*r+.587*g+.114*b)/2.55)]));
+t("dark enough in grey",col.every(([k,v])=>/^(white|tint|band)$/.test(k)||v<=(k==="hair"?48:37)),col);t("behind the text stays light",col.every(([k,v])=>!/^(white|tint|band)$/.test(k)||v>=91),col);
+t("drawings of the tools can be switched off",await E(()=>{const n=v=>makePDFNew({...db.articles.find(x=>x.id==="demo4417"),fz:null,design:"new"}).output().length;const o=normOpt({pic:false});return o.pic===false&&normOpt({}).pic===true&&n()>0}));
+// nobody turns the page for one tool
+const pg=await E(()=>{const T=db.articles.find(a=>isDone(a)&&a.tools.length>12),src=T.tools,out=[];for(let n=1;n<=60;n++){const x={...T,fz:null,tp:"",design:"new",tools:Array.from({length:n},(_,i)=>({...src[i%src.length],id:"z"+i,tNumber:String(i+1),t:String(i+1)}))},d=makePDFNew(x),N=d.getNumberOfPages(),h=d.bsNew.rows.length;out.push([n,N,h])}return out});
+t("every tool printed",pg.every(v=>v[2]===v[0]),pg.filter(v=>v[2]!==v[0]));t("pages grow one at a time",pg.every((v,i)=>!i||v[1]-pg[i-1][1]<=1&&v[1]>=pg[i-1][1]),pg.map(v=>v[1]).join(","));console.log("one page up to",pg.filter(v=>v[1]===1).length,"tools");
+t("no script error",!err.length,err);console.log(ko?`${ok} ok, ${ko} KO`:`menus: ${ok} ok`);await b.close();process.exit(ko?1:0)})();

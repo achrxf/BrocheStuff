@@ -785,7 +785,7 @@ const INFOK=["reference","program","machine","material","phase","ptime","ttime"]
 const BLANKN=[0,2,4,6,8];
 const normOpt=o=>{o=o||{};const sg=o.sign!==false,b=(k,d)=>o[k]===undefined?d:!!o[k];
   return{info:Array.isArray(o.info)?INFOK.filter(k=>o.info.includes(k)):[...DEFINFO],notes:o.notes!==false,prep:b("prep",sg),appr:b("appr",sg),date:b("date",sg),
-    pageNo:!!o.pageNo,printed:b("printed",!!o.pageNo),revs:!!o.revs,logo:b("logo",true),draw:b("draw",true),tnotes:b("tnotes",true),zebra:!!o.zebra,locH:!!o.locH,chk:[1,2].includes(+o.chk)?+o.chk:0,dens:o.dens==="c"||o.dens==="a"?o.dens:"n",blank:BLANKN.includes(+o.blank)?+o.blank:0,
+    pageNo:!!o.pageNo,printed:b("printed",!!o.pageNo),revs:!!o.revs,logo:b("logo",true),draw:b("draw",true),pic:b("pic",true),tnotes:b("tnotes",true),zebra:!!o.zebra,locH:!!o.locH,chk:[1,2].includes(+o.chk)?+o.chk:0,dens:o.dens==="c"||o.dens==="a"?o.dens:"n",blank:BLANKN.includes(+o.blank)?+o.blank:0,
     sign:b("prep",sg)||b("appr",sg)||b("date",sg)}};
 // joined columns (PDF): {column: the column it is drawn inside}. Before 2.12 a list: Ø, R and the insert went inside Type, others with the column before
 const JOINORD=["t","asm","corr","op","type","diameter","ra","insert","ls","oal","z","holder","code","loc","time","life"];
