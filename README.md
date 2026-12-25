@@ -6,8 +6,8 @@ Tool sheets for CNC machining. Read the program, check the tools, validate, prin
 |---|---|
 | **Try it** | [Demo](https://achrxf.github.io/BrocheStuff/Demo/), with a made-up workshop |
 | **Use it in the browser** | [Web version](https://achrxf.github.io/BrocheStuff/Web/), one file, works offline (Edge or Chrome) |
-| **Install it on Windows** | [BrocheStuff-Setup-3.1.0.exe](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-3.1.0.exe), no administrator rights. [Portable version](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Windows.zip) |
-| **Update** | Settings › Updates, with [BrocheStuff-Update-3.1.0.neu](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Update-3.1.0.neu) |
+| **Install it on Windows** | [BrocheStuff-Setup-3.2.0.exe](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-3.2.0.exe), no administrator rights. [Portable version](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Windows.zip) |
+| **Update** | Settings › Updates, with [BrocheStuff-Update-3.2.0.neu](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Update-3.2.0.neu) |
 
 French and English, light and dark. Nothing is sent over the internet.
 
@@ -34,9 +34,9 @@ The version with the tool crib, stock, production pages and accounts is kept in 
 ## Building it
 
 ```
-build/package.sh 3.1.0 path/to/BrocheStuff.exe    # everything in App, Web and Demo
+build/package.sh 3.2.0 path/to/BrocheStuff.exe    # everything in App, Web and Demo
 node build/lint.js                                # needs acorn
-node tests/1-sheets.js                            # needs playwright; also 2, 3 and 4
+node tests/1-sheets.js                            # needs playwright; also 2, 3, 4 and 6
 ```
 
 `src/engine` holds the data, the program reader, the PDF and the Excel. `src/ui` holds the screens. What changed is in [CHANGELOG.md](CHANGELOG.md).
@@ -45,4 +45,4 @@ Built with [jsPDF](https://github.com/parallax/jsPDF), [PDF.js](https://github.c
 
 ---
 
-**En français.** BrocheStuff fait la fiche outils de l'atelier : lire le programme CN, vérifier, valider, imprimer une page A4. [Démo](https://achrxf.github.io/BrocheStuff/Demo/) · [Version web](https://achrxf.github.io/BrocheStuff/Web/) · [Programme Windows](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-3.1.0.exe). Les fiches de la version 2 s'ouvrent telles quelles, après une copie complète.
+**En français.** BrocheStuff fait la fiche outils de l'atelier : lire le programme CN, vérifier, valider, imprimer une page A4. [Démo](https://achrxf.github.io/BrocheStuff/Demo/) · [Version web](https://achrxf.github.io/BrocheStuff/Web/) · [Programme Windows](https://github.com/achrxf/BrocheStuff/raw/main/App/BrocheStuff-Setup-3.2.0.exe). Les fiches de la version 2 s'ouvrent telles quelles, après une copie complète.

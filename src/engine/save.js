@@ -42,8 +42,15 @@ async function takeSnapshot(force){if(!DIRTY&&!force||desk.blocked)return;DIRTY=
 async function listSnapshots(){if(DESK){const out=[];const rd=async(dir,re,f)=>{try{(await Neutralino.filesystem.readDirectory(dir)).map(e=>e.entry).forEach(n=>{const m=n.match(re);if(m)out.push({id:dir+SEP+n,...f(m)})})}catch(e){}};
     await rd(DIR+SEP+"Backups"+SEP+"auto",/^auto-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),k:"auto"}));
     await rd(DIR+SEP+"Backups",/^backup-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3]),k:"day"}));
-    await rd(DIR+SEP+"Backups",/^avant-3\.0-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3]),k:"v2"}));return out.sort((a,b)=>b.ts-a.ts)}
-  try{const m=await IDB.all("snaps");return[...m.values()].sort((a,b)=>b.ts-a.ts).map(s=>({id:s.ts,ts:s.ts,k:s.v?"v2":"auto"}))}catch(e){return[]}}
+    await rd(DIR+SEP+"Backups",/^avant-3\.0-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3]),k:"v2"}));await rd(DIR+SEP+"Backups",/^avant-zero-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(?:\d\d)?\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),k:"zero"}));return out.sort((a,b)=>b.ts-a.ts)}
+  try{const m=await IDB.all("snaps");return[...m.values()].sort((a,b)=>b.ts-a.ts).map(s=>({id:s.ts,ts:s.ts,k:s.v==="avant-zero"?"zero":s.v?"v2":"auto"}))}catch(e){return[]}}
+// start again: a full copy is written, read back and compared; only then the chosen parts are emptied. Returns where the copy is, or null and nothing changed.
+const ZERO={sheets:["articles","trash","artNotes"],tools:["catalog","stockLog"],holders:["holders"],asm:["assemblies"],machines:["machines"]};
+async function zeroCopy(){const tx=backupText(),d=new Date(),p=n=>String(n).padStart(2,"0"),n=`avant-zero-${stampOf(d)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.json`;try{
+    if(DESK){const dir=DIR+SEP+"Backups";try{await Neutralino.filesystem.createDirectory(dir)}catch(e){}await Neutralino.filesystem.writeFile(dir+SEP+n,tx);return await Neutralino.filesystem.readFile(dir+SEP+n)===tx?{name:n,path:dir+SEP+n,text:tx}:null}
+    const ts=+d;await IDB.put("snaps",ts,{ts,v:"avant-zero",json:tx});const s=await IDB.get("snaps",ts);return s&&s.json===tx?{name:n,text:tx}:null}catch(e){console.error("copy",e);return null}}
+async function zeroData(parts){if(desk.blocked)return null;commitPending();const c=await zeroCopy();if(!c)return null;
+  parts.forEach(k=>ZERO[k].forEach(q=>{if(db[q]===undefined)return;db[q]=Array.isArray(db[q])?[]:{}}));if(parts.includes("sheets"))cur=null;CIDX.arr=null;ensureDB();db.lastBackup=Date.now();UN.clear();saveDB();if(!DESK)saveNow();return c}
 async function loadSnapshot(id){if(DESK)return JSON.parse(await Neutralino.filesystem.readFile(id));const s=await IDB.get("snaps",id);return s?JSON.parse(s.json):null}
 // bring a backup back: everything, or only what is missing here
 async function restoreData(d,mode){if(!d||!Array.isArray(d.machines)||!Array.isArray(d.articles))return false;await takeSnapshot(true);

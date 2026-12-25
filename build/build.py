@@ -7,7 +7,7 @@ esc=lambda s:re.sub(r"</(script)",r"<\\/\1",s,flags=re.I)
 icon=base64.b64encode((S/"assets/icon.png").read_bytes()).decode()
 css=rd("ui/app.css").replace("@@INTER@@",base64.b64encode((S/"assets/inter-ui.woff2").read_bytes()).decode())
 libs="\n".join(f"<script>{esc(rd('lib/'+n))}</script>" for n in ("jspdf.js","pdf.js","xlsx.js"))
-APP=["engine/base.js","lib/fonts-original.js","lib/fonts-new.js","lib/xlsx-shell.js","engine/engine.js","engine/rules.js","engine/storage.js","engine/save.js","engine/print-new.js","engine/xlsx-new.js","ui/core.js","ui/library.js","ui/grid.js","ui/editor.js","ui/inspector.js","ui/reader.js","ui/import.js","ui/tools.js","ui/settings.js","ui/boot.js"]
+APP=["engine/base.js","lib/fonts-original.js","lib/fonts-new.js","lib/xlsx-shell.js","engine/engine.js","engine/rules.js","engine/toolread.js","engine/storage.js","engine/save.js","engine/print-new.js","engine/xlsx-new.js","ui/core.js","ui/library.js","ui/grid.js","ui/editor.js","ui/inspector.js","ui/reader.js","ui/import.js","ui/tools.js","ui/settings.js","ui/boot.js"]
 app="\n".join(rd(p) for p in APP).replace("@@VER@@",V)
 def page(demo=None,neu=False):
     a=app

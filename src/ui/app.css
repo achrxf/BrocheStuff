@@ -163,3 +163,12 @@ main{min-width:0;height:100%;overflow:hidden;position:relative;display:flex;flex
 .edb.noinsp .igrip{display:none}.menu .mi{width:17px;flex:none}.fgrid.f2{grid-template-columns:1fr 1fr}
 .pick button small{display:inline;margin-left:7px;font-size:11.5px;font-weight:450;opacity:.65}.rpl{margin:12px 4px 0;display:grid;gap:3px}.rpl span{display:flex;gap:9px}.rpl b{font-weight:600;color:var(--ink);white-space:nowrap}
 .ckg .h{display:flex;align-items:flex-end;border-bottom:.5px solid var(--hair);height:100%}.ckg .h.c{justify-content:center;text-align:center}
+
+.tdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:8px;vertical-align:1px}#tl-ck[aria-pressed=true]{background:var(--warnb);color:var(--warn)}
+.tck{display:flex;gap:10px;background:var(--warnb);color:var(--warn);border-radius:12px;padding:11px 13px;margin-bottom:14px}.tck .ic{width:18px;height:18px;flex:none;margin-top:1px}.tck b{display:block;font-weight:600}.torg{display:flex;flex-direction:column;gap:2px;margin-bottom:16px;color:var(--mid);font-size:13px;overflow-wrap:anywhere;user-select:text}
+.rv{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}.rvt{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.rv .imp{flex:1;min-height:0}
+.rvg td{padding:0 2px}.rvg td.org{padding:0 10px;color:var(--mid);max-width:0;width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvg th{text-align:left;font-size:12px;font-weight:500;color:var(--mid);padding:9px 10px;white-space:nowrap;z-index:1}.rvg input{width:100%;border:0;background:none;height:34px;padding:0 8px;border-radius:7px;font:inherit;color:inherit;text-overflow:ellipsis}.rvg input:hover{background:var(--fill)}.rvg input:focus{background:var(--bg);outline:2px solid var(--red);outline-offset:-2px}
+.rvg .i-code{min-width:88px}.rvg .i-code input{font-weight:600}.rvg .i-type{min-width:210px}.rvg .i-diameter{min-width:76px}.rvg .i-ra{min-width:82px}.rvg .i-z{min-width:46px}.rvg .i-cutLength,.rvg .i-oal,.rvg .i-reach{min-width:58px}.rvg .i-insert{min-width:150px}
+.rvg tr.ck td{border-bottom:0}.rvg tr.why td{padding:0 6px 9px 10px;color:var(--warn);max-width:none;white-space:normal;overflow:visible}.rvg tr.why span{margin-right:12px;font-weight:550}.rvg .ac{width:34px}.rvg .ac .ib{width:28px;height:28px}
+@media (max-width:720px){.rvg td.org{display:none}.rvg th:nth-last-child(2){display:none}}
+.rvg td.wy{max-width:none;padding:7px 10px}

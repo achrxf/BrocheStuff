@@ -1,3 +1,18 @@
+# 3.2.0 (25 December 2026)
+
+Start with a clean tool list, before the sheets.
+
+## New
+- Start again (Settings, Data): choose what to empty. A full copy is written, read back and compared first; if it can't be made, nothing is deleted. The copy can be brought back from the same page
+- Importing a messy tool list: type, Ø, radius or angle, teeth, lengths, neck, shank, insert, tool material and work material are read from each line's reference and label
+- A review before anything is saved: what is doubtful is said (two diameters, a code given twice, swapped lengths, unknown Ø), every value can be corrected, and lines left out are listed with the reason
+- Tools still to check stay marked in the Tools page, and open one after the other
+- Several tools can be added by hand in a row
+- The tool list goes to Excel and comes back the same
+
+## Better
+- A tool also keeps its reach, neck Ø, shank, material, and the reference and label of your file
+
 # 3.1.0 (25 December 2026)
 
 A second pass over every screen of 3.0.
