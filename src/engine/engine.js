@@ -586,7 +586,7 @@ function rawModel(art){const a=art.article||{},tools=realTools(art.tools),EN=LAN
   rows.push({r:++r,ht:30,cells:blk.map(([l,v],i)=>C(i,l+"\n"+(clean(v)||"—")))});rows.push({r:++r,ht:12,cells:[]});
   // same columns and titles as the layout (renamed titles included, removed columns left out), so the import finds them
   const lb=(k,d)=>isRenamed(k,CFG)?colLabel(k,CFG):d;
-  const ALL=[["t",lb("t",EN?"Tool":"Outil")],["corrH",EN?"H offset":"Corr. H"],["corrD",EN?"D offset":"Corr. D"],["op",lb("op",EN?"Operation":"Opération")],["type",lb("type","Type")],["diameter",lb("diameter","Ø")],["ra",lb("ra","R / °")],["insert",lb("insert",EN?"Insert ref.":"Réf. plaquette")],["ls",lb("ls","LS")],["oal",lb("oal","LT")],["z",lb("z","Z")],["holder",lb("holder",EN?"Holder":"Porte-outil")],["code",lb("code",EN?"Tool code":"Code outil")],["time",lb("time",EN?"Time":"Temps")],["life",lb("life",EN?"Tool life":"Vie outil")],...EX.map(e=>[xKey(e.id),e.label])].filter(([k])=>k.startsWith("x_")||showK(k,CFG));
+  const ALL=[["t",lb("t",EN?"Tool":"Outil")],["corrH",EN?"H offset":"Corr. H"],["corrD",EN?"D offset":"Corr. D"],["op",lb("op",EN?"Operation":"Opération")],["type",lb("type","Type")],["diameter",lb("diameter","Ø")],["ra",lb("ra","R / °")],["insert",lb("insert",EN?"Insert ref.":"Réf. plaquette")],["ls",lb("ls","LS")],["oal",lb("oal","LT")],["z",lb("z","Z")],["holder",lb("holder",EN?"Holder":"Porte-outil")],["code",lb("code",EN?"Tool code":"Code outil")],["time",lb("time",EN?"Time":"Temps")],["life",lb("life",EN?"Tool life":"Vie outil")],...EX.map(e=>[xKey(e.id),e.label])].filter(([k])=>k.startsWith("x_")||showK(k,CFG));if(tools.some(x=>clean(x.ph)))ALL.push(["ph",EN?"Phase start":"Début de phase"]);
   const HR=++r;rows.push({r:HR,ht:15,cells:ALL.map(([k,h],i)=>C(i,h,"h"))});
   const ml=v=>String(v??"").replace(/\r/g,"").replace(/\n+$/,"").trim();
   tools.forEach(tl=>rows.push({r:++r,ht:Math.max(15,...ALL.map(([k])=>String(tl[k]??"").replace(/\n+$/,"").split("\n").length*12+4)),cells:ALL.map(([k],i)=>C(i,k==="t"?(normT(tl.t)||clean(tl.t)):k==="corrH"||k==="corrD"?corrV(tl[k]):k==="type"||k==="code"?ml(tl[k]).toUpperCase():ml(tl[k])))}));
@@ -727,9 +727,9 @@ const b64u=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.leng
 const u64b=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function sheetPDF(art){
   const doc=makeSheetPDF(sheetData(art),designOf(art)),a=art.article||{};
-  const keep=["number","index","designation","reference","program","material","preparedBy","approvedBy","date","notes"];
+  const keep=["number","index","designation","reference","program","material","preparedBy","approvedBy","date","notes","phase","ptime"];
   const pack={v:1,article:Object.fromEntries(keep.filter(k=>clean(a[k])).map(k=>[k,a[k]])),machine:clean(sheetData(art).article.machine),
-    tools:realTools(art.tools).map(x=>Object.fromEntries([...BASEK,...cfgScr(art).extra.map(e=>xKey(e.id))].filter(k=>clean(x[k])).map(k=>[k,x[k]]))),
+    tools:realTools(art.tools).map(x=>Object.fromEntries([...BASEK,"ph","prog","seq",...cfgScr(art).extra.map(e=>xKey(e.id))].filter(k=>clean(x[k])).map(k=>[k,x[k]]))),
     layout:(()=>{const TP=tplOf(art,"pdf");if(TP)return{id:TP.id,name:TP.name,...cfgScr(art),hidden:TP.hidden,joinTo:TP.joinTo||{},noprint:["asm"]};const id=layoutIdOf(art),c=sheetCfg(art);return id==="std"&&!art.layoutData?null:{id,name:layoutName(id),...c}})(),status:art.status==="done"?"done":"progress",validated:art.validated||null};
   try{(doc.setDocumentProperties||doc.setProperties).call(doc,{title:(LANG==="en"?"Tool list ":"Fiche outils ")+clean(a.number),subject:"BrocheStuff",creator:"BrocheStuff",keywords:PDFTAG+b64u(JSON.stringify(pack))})}catch(e){console.warn(e)}
   return doc;
@@ -742,7 +742,7 @@ async function readSheetPDF(bytes){
   finally{pdf.destroy()}
 }
 const BLOCKF={number:["article","n article","numero article","article n","part number","n piece","piece"],index:["indice","index","ind"],designation:["designation"],reference:["reference","ref"],
-  program:["programme","program","prog","programmes"],machine:["machine"],material:["matiere","material"],preparedBy:["etabli par","prepared by","etabli"],approvedBy:["approuve par","approved by","approuve"],date:["date"],notes:["remarques","remarque","notes","note"]};
+  program:["programme","program","prog","programmes"],machine:["machine"],material:["matiere","material"],preparedBy:["etabli par","prepared by","etabli"],approvedBy:["approuve par","approved by","approuve"],date:["date"],phase:["phase","phases"],notes:["remarques","remarque","notes","note"]};
 function readBlock(rows,hdr){
   const out={},key=l=>{const n=normH(l);return Object.keys(BLOCKF).find(k=>BLOCKF[k].includes(n))};
   const grid=rows.slice(0,Math.max(0,hdr));
@@ -761,8 +761,8 @@ async function readSheetFile(file){
   const sheets=await readTable(file);let best=null;
   sheets.forEach(s=>{const h=findHeader(s.rows,TOOLF);if(h.row>=0&&(!best||h.n>best.h.n))best={s,h}});
   if(!best||best.h.n<2)throw new Error("notools");
-  const map=autoMap(best.s.rows[best.h.row],TOOLF),val=(r,f)=>map[f]!=null?String(r[map[f]]??"").trim():"";
-  const tools=best.s.rows.slice(best.h.row+1).map(r=>{const x={};TOOLF.forEach(([f])=>{const v=val(r,f);if(v)x[f]=v});return x}).filter(x=>COLS.some(k=>k!=="t"&&clean(x[k])));
+  const map=autoMap(best.s.rows[best.h.row],TOOLF),val=(r,f)=>map[f]!=null?String(r[map[f]]??"").trim():"",pc=best.s.rows[best.h.row].findIndex(h=>/^(début de phase|phase start)$/i.test(String(h).trim()));
+  const tools=best.s.rows.slice(best.h.row+1).map(r=>{const x={};TOOLF.forEach(([f])=>{const v=val(r,f);if(v)x[f]=v});if(pc>=0&&clean(r[pc]))x.ph=clean(r[pc]);return x}).filter(x=>COLS.some(k=>k!=="t"&&clean(x[k])));
   return {article:readBlock(best.s.rows,best.h.row),tools,status:"progress"};
 }
 function coneClash(v){const mc=normCone(M(cur?.machineId)?.cone);if(!mc)return "";for(const k of splitHolders(v)){const c=refCone(k);if(c&&c!==mc)return c}return ""}
@@ -1326,7 +1326,7 @@ function rpPlan(art,progs,mode,keep){const have=realTools(art.tools),byT=new Map
   progs.forEach((p,pi)=>{p.r.seqTools.forEach((y,j)=>{const k=normT(y.t),src=byT.get(k);let line,st;
     if(src&&rpSame(src.x,y)){line=JSON.parse(JSON.stringify(src.x));Object.keys(y).forEach(f=>{if(f==="t"||f==="op")return;if(!clean(line[f])&&clean(y[f]))line[f]=y[f]});st="sheet"}
     else{line={...y};st=src?"conf":"new";if(src)line._was=rpTool(src.x)}
-    delete line.asmAuto;delete line.man;line.op=clean(y.op)||"";if(!line.op)delete line.op;line.prog=p.name;line._j=j;line._pi=pi;line._st=st;lines.push(line)})});
+    delete line.asmAuto;delete line.man;delete line.ph;line.op=clean(y.op)||"";if(!line.op)delete line.op;line.prog=p.name;line._j=j;line._pi=pi;line._st=st;lines.push(line)})});
   let out;const old=x=>({...JSON.parse(JSON.stringify(x)),_st:"old"});
   if(mode==="rep"){out=[...lines];if(keep){const used=new Set(lines.map(x=>normT(x.t)));have.filter(x=>!used.has(normT(x.t))).forEach(x=>out.push({...JSON.parse(JSON.stringify(x)),_st:"kept"}))}}
   else{// add: a program read again replaces its own lines in place (tools added by hand to it stay after them); a new program goes after

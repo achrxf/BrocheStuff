@@ -119,9 +119,9 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
     let y=ty+20.4+Math.max(0,extra-0)*4.4;
     if(P.info.length){const h=11;const tot=P.info.reduce((n,c)=>n+c[2],0);let ii=X0;
       // a value too long for one line makes the strip taller
-      font(7,8.8);const nat=P.info.map(c=>{font(7,8.8);const v=tw(pnClean(clean(a[c[1]])));font(4,7);return Math.max(18,tw(c[0])+7,v+7.4)}),ns=nat.reduce((p,q)=>p+q,0);
+      font(7,8.8);const nat=P.info.map(c=>{font(7,8.8);const v=tw(pnClean(clean(a[c[1]])));font(4,7);return Math.max(18,tw(c[0])+7,v+7.4)}),lo=P.info.map(c=>{font(4,7);return tw(c[0])+5.4}),los=lo.reduce((p,q)=>p+q,0),ns=nat.reduce((p,q)=>p+q,0);
       // each box gets what its text needs; the room left is shared
-      const cw=ns<=W?nat.map((n,i)=>n+(W-ns)*P.info[i][2]/tot):P.info.map((c,i)=>W*(nat[i]/ns*.6+c[2]/tot*.4));infoW=cw.slice();const val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],8.6];let z=fitZ(v,7,8.8,cw[i]-6.4,7.4);font(7,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(7,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
+      const cw=ns<=W?nat.map((n,i)=>n+(W-ns)*P.info[i][2]/tot):lo.map((m,i)=>m+(W-los)*(nat[i]-m)/(ns-los));infoW=cw.slice();const val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],8.6];let z=fitZ(v,7,8.8,cw[i]-6.4,7.4);font(7,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(7,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
       const H=Math.max(h,...val.map(([w,z])=>7.6+w.length*z*PT2MM*1.18));pen("ink",.25);fill("tint");doc.roundedRect(X0,y,W,H,2.4,2.4,"FD");
       P.info.forEach((c,i)=>{if(i)line(ii,y,ii,y+H,"ink",PHAIR);say(c[0],ii+3.2,y+4.4,4,7,"mid");const [w,z]=val[i];w.forEach((s,n)=>say(s,ii+3.2,y+9+n*z*PT2MM*1.18,7,z,"ink"));ii+=cw[i]});y+=H}
     return y+3.6}

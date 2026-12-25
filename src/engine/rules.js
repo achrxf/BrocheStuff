@@ -25,13 +25,18 @@ function mergeSafe(tools,cfg){const S=["type","diameter","ra","insert","holder",
 // a phase starts at a tool: its name is on that line (ph) and is written in the line above it, never in a row of its own.
 // Sorted or not, the phases stay in their order. A tool already printed in an earlier phase is not repeated: it is named beside the phase.
 const phTag=v=>{v=clean(v);return /^\d+[a-z]?$/i.test(v)?"PHASE "+v.toUpperCase():v};
+// lines are rewritten (program read again, empty lines dropped): the start of each phase finds its place again
+function phCarry(from,to){from.filter(x=>clean(x.ph)).forEach(o=>{if(to.some(x=>x.ph===o.ph))return;const T=normT(o.t),x=to.find(y=>normT(y.t)===T&&y.prog===o.prog&&!clean(y.ph))||to.find(y=>normT(y.t)===T&&!clean(y.ph));if(x)x.ph=o.ph});return to}
+function dropEmpty(ts){let p="";const out=[];(ts||[]).forEach(x=>{if(!realTools([x]).length){p=clean(x.ph)||p;return}if(p&&!clean(x.ph))x.ph=p;p="";out.push(x)});return out}
 function phRows(art,cfg,make,sort){const A=art.tools||[];if(!A.some(x=>clean(x.ph))||cfg.opt&&cfg.opt.ph===false)return sortList(make(realTools(A)),sort);
-  const M=[{T:new Set()}],R=[];A.forEach(x=>{if(clean(x.ph))M.push({l:phTag(x.ph),T:new Set()});if(!realTools([x]).length)return;const m=M[M.length-1],y={...x,_sg:M.length};delete y.ph;if(clean(x.t))m.T.add(normT(x.t));R.push(y)});
-  const O=make(R),out=[];let wait=[];M.forEach((m,i)=>{const Ls=sortList(O.filter(x=>x._sg===i+1),sort),has=new Set(Ls.map(x=>normT(x.t)));if(m.l)wait.push({l:m.l,also:[...m.T].filter(T=>!has.has(T))});if(Ls.length){if(wait.length)Ls[0]={...Ls[0],_ph:wait};wait=[];out.push(...Ls)}});
+  const M=[{T:new Set()}],R=[];A.forEach(x=>{if(clean(x.ph))M.push({l:phTag(x.ph),T:new Set()});if(!realTools([x]).length)return;const m=M[M.length-1];m.n=1;const y={...x,_sg:M.length};delete y.ph;if(clean(x.t))m.T.add(normT(x.t));R.push(y)});
+  const O=make(R),out=[];let wait=[];M.forEach((m,i)=>{const Ls=sortList(O.filter(x=>x._sg===i+1),sort),has=new Set(Ls.map(x=>normT(x.t)));if(m.l&&m.n)wait.push({l:m.l,also:[...m.T].filter(T=>!has.has(T))});if(Ls.length){if(wait.length)Ls[0]={...Ls[0],_ph:wait};wait=[];out.push(...Ls)}});
   if(wait.length&&out.length)out[out.length-1]={...out[out.length-1],_phE:wait};return out}
 function pdfRowsOf(art){const c=cfgOf(art),T0=tplOf(art,"pdf"),g=art.pdfGroup!=null?art.pdfGroup!==false:!T0||T0.group!==false;return phRows(art,c,R=>!g?R:designOf(art)==="original"?opsMergeCfg(R,c):mergeSafe(R,c),art.pdfSort||T0&&T0.sort)}
-function xlRowsOf(art){const c=cfgXlOf(art),TX=tplOf(art,"xl");let R;if(art.xlRows==="pdf"&&!TX)R=pdfRowsOf(art);else if(TX&&(art.xlRows==="pdf"||TX.rows==="tool"))R=phRows(art,c,Q=>designXOf(art)==="original"?opsMergeCfg(Q,c):mergeSafe(Q,c),TX.sort);else R=phRows(art,c,Q=>Q.map(x=>x.prog&&xlManyProg(art)&&clean(x.op)?{...x,op:x.prog+" · "+x.op}:x),art.xlSort==="pdf"?art.pdfSort:TX&&TX.sort)
+function xlRowsOf(art){const c=cfgXlOf(art),TX=tplOf(art,"xl");let R;if(art.xlRows==="pdf"&&!TX)R=pdfRowsOf(art);else if(TX&&(art.xlRows==="pdf"||TX.rows==="tool"))R=phRows(art,c,Q=>designXOf(art)==="original"?opsMergeCfg(Q,c):mergeSafe(Q,c),TX.sort);else R=phRows(art,c,Q=>Q.map(x=>x.prog&&xlManyProg(art)&&clean(x.op)&&!(xlPhSay(art)&&!(c.opt&&c.opt.ph===false))?{...x,op:x.prog+" · "+x.op}:x),art.xlSort==="pdf"?art.pdfSort:TX&&TX.sort)
   const T=R.length?tmTotal(R,c):null;return T?[...R,T]:R}
+// each program has its phase written above it: its name is not repeated on every line
+const xlPhSay=art=>{const T=realTools(art.tools),P=[...new Set(T.map(x=>x.prog))];let cur0="";const S=new Map();(art.tools||[]).forEach(x=>{if(clean(x.ph))cur0=clean(x.ph);if(!realTools([x]).length)return;if(!S.has(x.prog))S.set(x.prog,new Set());S.get(x.prog).add(cur0)});const v=[...S.values()].map(s=>[...s].join("|"));return P.length>1&&v.every(s=>s&&!s.includes("|"))&&new Set(v).size===v.length};
 const xlManyProg=art=>new Set((art.tools||[]).map(x=>x.prog).filter(Boolean)).size>1;
 
 // what is printed: the article block, the rows, the layout, the stamp

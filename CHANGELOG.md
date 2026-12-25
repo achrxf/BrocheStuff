@@ -1,3 +1,24 @@
+# 4.3.0 (25 December 2026)
+
+Tested by 460 simulated users, then read line by line three times.
+
+## New
+- Reading several programs: “One phase per program”. Ticked by itself when the names say so (OP10, OP20), and it remembers your choice
+- “New phase” on a machine that already has the sheet: the line of the new phase is ready under the last tool
+
+## Fixed
+- Reading another program into a sheet could copy the name of a phase on a new line
+- The phases, the phase of the sheet and its programs were lost when a PDF or an Excel of BrocheStuff was read again
+- After printing, a full-size picture of the page stayed under the app and made the window slide. Printing twice quickly could give a blank page
+- A phase written on an empty last line was lost when validating
+- A click beside a form, or Escape, threw away what was typed: it asks first
+- A tool or a holder that changes its name: its assemblies follow
+- A sheet taken back from the bin after its machine was deleted had no machine
+- The counter of tools disappeared after changing the index
+- The labels of the header boxes were cramped with all of them on
+- Excel: the name of the program is no longer repeated on every line when the phase is written above
+- A phase with no tool yet is not printed
+
 # 4.2.0 (25 December 2026)
 
 ## Phases
