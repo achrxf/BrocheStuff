@@ -8,6 +8,15 @@ const trCode=v=>{let s=String(v||"").trim().toUpperCase().replace(/\s+/g,"").rep
 const TR_LAB=[[/PLA?QU?E?T+E|PLAUETTE|PLQ|INSERT/i,"PLQ","_"],[/D[IÉE]SQUE/i,"PLQ","CUT"],[/TARAUD|\bTAP\b/i,"TR","_"],[/T[EÊ]TE D.AL[EÉ]S|OUTIL D.AL[EÉ]S/i,"AL","BOR"],[/AL[EÉ]SOIR.*[EÉ]TAG/i,"AL","ETA"],[/AL[EÉ]S|REAMER/i,"AL","_"],[/FORET.*AL[EÉ]SOIR|FOR.*[EÉ]TAG/i,"FT","ETA"],[/FOR.*CENTR/i,"FT","CEN"],[/POINTEUR/i,"PT","_"],[/FORET|\bFOR\b|DRILL/i,"FT","_"],
   [/H[EÉ]M[IÉEe]?[SI]|\bHEM\b|BALL ?NOSE/i,"FR","HEM"],[/SPH[EÉ]R|LOLL/i,"FR","SPH"],[/FILET|THREAD ?MILL/i,"FR","FIL"],[/CHANF|\bFAC\b/i,"FR","CHA"],[/BICON|DOUBLE ANGLE/i,"FR","BIC"],[/CONCA/i,"FR","CCV"],[/CONIQUE/i,"FR","CON"],[/TONNEAU/i,"FR","TON"],[/COUTEAU/i,"FR","COT"],[/FORME/i,"FR","FORM"],[/LAMER|(?:^|\s)SP(?=\s|$)/i,"FR","LAM"],[/SCIE/i,"FR","SCI"],[/\b3 ?T\b|TAILLES/i,"FR","3TN"],[/REDRESS/i,"FR","RED"],[/[QC]U?ALIBR/i,"FR","QUA"],[/SEGMENT/i,"FR","SEG"],[/RAVA?\b/i,"FR","RAV"],[/FRAISE|END ?MILL|\bFR\b/i,"FR","2T"]];
 const TR_MAT={ALU:["Aluminium","Aluminium"],TIT:["Titane","Titanium"],ACI:["Acier","Steel"],ACE:["Acier","Steel"],INO:["Inox","Stainless"],INCO:["Inconel","Inconel"]};
+/* the types are called the way the user calls them: a word changed once is used everywhere, and in every list or program read later */
+const TSUF=()=>{const N=db.typeNames||{},B=["TARAUD","TAP","ALÉSOIR","REAMER","FRAISE À FILETER","THREAD MILL"];return[...B,...B.map(b=>N[b]).filter(Boolean)]};
+const typeBase=s=>{s=clean(s);const b=TSUF().filter(b=>s.toUpperCase().startsWith(b.toUpperCase()+" ")).sort((a,b)=>b.length-a.length)[0];return b&&/^(M?\d|H\d|UN[CFJ])/i.test(s.slice(b.length+1))?s.slice(0,b.length):s};
+const typeName=s=>{const N=db.typeNames;if(!s||!N)return s;const b=typeBase(s),v=N[b.toUpperCase()];return v?v+s.slice(b.length):s};
+const typesUsed=()=>{const m=new Map(),add=s=>String(s||"").split("\n").forEach(l=>{const b=typeBase(l);if(b)m.set(b,(m.get(b)||0)+1)});db.catalog.forEach(c=>add(c.type));db.articles.forEach(a=>{if(!isDone(a))(a.tools||[]).forEach(x=>add(x.type))});return m};
+function renameType(from,to){from=clean(from);to=clean(to);if(upOn())to=upStr(to);if(!from||!to||from===to)return null;const back=[],old=JSON.stringify(db.typeNames||{}),one=s=>String(s).split("\n").map(l=>typeBase(l)===from?to+clean(l).slice(from.length):l).join("\n"),put=o=>{if(!o||!clean(o.type))return false;const n=one(o.type);if(n===o.type)return false;back.push([o,o.type]);o.type=n;return true};
+  let n=0;db.catalog.forEach(c=>{if(put(c)){c.updatedAt=Date.now();n++}});db.articles.forEach(a=>{if(isDone(a))return;let ch=0;(a.tools||[]).forEach(x=>{if(put(x))ch=1});if(ch)a.updatedAt=Date.now()});(db.assemblies||[]).forEach(a=>{if(put(a.tool))a.sig=asmSig(a.tool)});
+  const N={...(db.typeNames||{})};Object.keys(N).forEach(k=>{if(N[k]===from)N[k]=to});N[from.toUpperCase()]=to;Object.keys(N).forEach(k=>{if(N[k].toUpperCase()===k)delete N[k]});db.typeNames=N;CIDX.arr=null;saveDB();
+  return{n,undo(){back.forEach(([o,t])=>{o.type=t});(db.assemblies||[]).forEach(a=>{if(back.some(b=>b[0]===a.tool))a.sig=asmSig(a.tool)});db.typeNames=JSON.parse(old);CIDX.arr=null;saveDB()}}}
 const TOOLK=["code","type","diameter","ra","z","cutLength","oal","reach","neckDia","shank","insert","grade","workMat","ref","lib","supplier","location","notes"];
 // a line of a list made by the app (it has the "to check" column): taken as it is
 function toolPlain(x){const c={};TOOLK.forEach(k=>{const v=clean(x[k]);if(v)c[k]=k==="code"?trCode(v):/^(notes|location|supplier|grade|shank|ref|lib|insert)$/.test(k)?String(x[k]).trim():normCell(k,v)});return{c,chk:clean(x.check)?clean(x.check).split(" ; "):[],cat:"x",sub:"",base:"",empty:!c.type&&!c.diameter,poor:false}}
@@ -23,7 +32,7 @@ function toolRead(x,plain){if(plain)return toolPlain(x);
   if(!cat&&x.sub){const h=TR_LAB.find(([re])=>re.test(x.sub));if(h){cat=h[1];sub=h[2]}}
   if(LT&&LT[1]==="PLQ"&&cat!=="PLQ"){say("La référence est celle d’une fraise, le libellé dit plaquette","The reference is a cutter’s, the label says insert");cat="PLQ";sub="_"}
   if(!cat&&/^\d+\s*x\s*\d+\s*x/i.test(ref0)){cat="FR";sub="2T";say("Type supposé : fraise","Type assumed: end mill")}
-  if(cat==="FR"&&!sub)sub="2T";if(cat)c.type=(TYPEMAP[cat][sub]||TYPEMAP[cat]._)[e];if(/TR[EÈÉ]FLEUR/i.test(lab))c.type=EN?"PLUNGE MILL":"TRÉFLEUR";
+  if(cat==="FR"&&!sub)sub="2T";if(cat)c.type=typeName((TYPEMAP[cat][sub]||TYPEMAP[cat]._)[e]);if(/TR[EÈÉ]FLEUR/i.test(lab))c.type=typeName(EN?"PLUNGE MILL":"TRÉFLEUR");
   if(clean(x.type))c.type=clean(x.type);
   const g=re=>{const m=SRC.match(re);return m?TR_N(m[1]):null},lg=re=>{const m=LB.match(re);return m?TR_N(m[1]):null};
   if(cat==="PLQ"){c.insert=redo?"":ref0.replace(/^(PLQ|PLAQUETTE)[- ]*/i,"").trim();const d=lg(/Ø\s*(\d+(?:\.\d+)?)/);if(d&&/FORET/i.test(lab))c.diameter=TR_F(d);const u=lab.replace(/PLA?U?QU?E?T+ES?|plauette/i,"").replace(/^[\s\-:]+/,"").trim();if(u)c.notes=u;delete c.lib;if(lab&&u)c.lib=lab;if(!c.insert)say("Référence de plaquette absente","Insert reference missing")}
@@ -56,7 +65,7 @@ function toolRead(x,plain){if(plain)return toolPlain(x);
     if(inch&&rr!=null&&rl!=null&&Math.abs(rr-rl)>.06)say(`Rayons différents : R${TR_F(rr/25.4)} et R${TR_F(rl/25.4)} (pouces)`,`Different radii: R${TR_F(rr/25.4)} and R${TR_F(rl/25.4)} (inches)`);
     if(mill&&D&&r>D/2+.06&&!/TON|SEG|FOR|CCV|3TN/.test(sub))say(`R${TR_F(r)} est plus grand que la moitié du Ø${TR_F(D)}`,`R${TR_F(r)} is bigger than half of Ø${TR_F(D)}`);
     if(mill){const lc=LB.match(/CH\s*°?\s*(\d+(?:\.\d+)?)/);if(rr&&lc&&!ch)say(`R${TR_F(rr)} dans la référence, chanfrein ${TR_F(TR_N(lc[1]))} dans le libellé`,`R${TR_F(rr)} in the reference, chamfer ${TR_F(TR_N(lc[1]))} in the label`);
-      if(sub==="2T"&&D&&r&&Math.abs(r-D/2)<.03){c.type=TYPEMAP.FR.HEM[e];if(!/h[eé]m/i.test(lab))say("Rayon égal à la moitié du Ø : mise en fraise boule","Radius equal to half the Ø: set as ball nose")}
+      if(sub==="2T"&&D&&r&&Math.abs(r-D/2)<.03){c.type=typeName(TYPEMAP.FR.HEM[e]);if(!/h[eé]m/i.test(lab))say("Rayon égal à la moitié du Ø : mise en fraise boule","Radius equal to half the Ø: set as ball nose")}
       const A=ang!=null&&/CHA|BIC|CON|FORM|FOR|CCV|3TN|COT/.test(sub)&&ang>0?TR_F(ang)+"°":"";
       if(/CHA|BIC/.test(sub)||r===0&&A)c.ra=A||(r!=null?"R"+TR_F(r):"");else if(r>0)c.ra="R"+TR_F(r)+(A&&sub!=="COT"?" "+A:"");else if(ch)c.ra="CH"+TR_F(ch);else if(r===0)c.ra="R0";else if(A)c.ra=A}
     else if(/FT|PT/.test(cat)&&ang)c.ra=TR_F(ang)+"°";

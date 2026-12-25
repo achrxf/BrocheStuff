@@ -172,3 +172,5 @@ main{min-width:0;height:100%;overflow:hidden;position:relative;display:flex;flex
 .rvg tr.ck td{border-bottom:0}.rvg tr.why td{padding:0 6px 9px 10px;color:var(--warn);max-width:none;white-space:normal;overflow:visible}.rvg tr.why span{margin-right:12px;font-weight:550}.rvg .ac{width:34px}.rvg .ac .ib{width:28px;height:28px}
 @media (max-width:720px){.rvg td.org{display:none}.rvg th:nth-last-child(2){display:none}}
 .rvg td.wy{max-width:none;padding:7px 10px}
+.more{margin-top:14px}.more>summary{cursor:pointer;color:var(--mid);font-weight:550;padding:6px 2px;list-style:none;display:inline-flex;align-items:center;gap:7px;border-radius:7px}.more>summary::-webkit-details-marker{display:none}.more>summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg);transition:transform .2s}.more[open]>summary::before{transform:rotate(45deg)}.more>summary:hover{color:var(--ink)}.more[open]>summary{margin-bottom:10px}
+.li.ty .inp{flex:1;width:auto;max-width:none;font-weight:550}.ty small{flex:none;width:76px;text-align:right}

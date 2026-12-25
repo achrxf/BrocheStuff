@@ -1,3 +1,18 @@
+# 3.3.0 (25 December 2026)
+
+Simpler everywhere, and your own words for the tools.
+
+## Your words
+- The tool type is free text: no list opens under it any more, and no ready-made names are proposed
+- My tool types (Tools, "…" menu): write your own word for each type once. It changes in every tool and in every sheet in progress, and is used for the next lists and programs
+- Changing the type of one tool offers to change the others like it
+
+## Simpler
+- Sheet: one button reads a program or an Excel; PDF, Excel and history are each in one place only; the percentage is gone
+- Tools: import, export and types are in one menu. A tool shows its 8 main values, the rest is under "More details"
+- Import: a recognised file goes straight to the list, without the columns step
+- Settings: checks are chosen with buttons, the detailed table is folded. Updates and About are one page
+
 # 3.2.0 (25 December 2026)
 
 Start with a clean tool list, before the sheets.

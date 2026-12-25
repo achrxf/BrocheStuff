@@ -1033,7 +1033,7 @@ function describeTool(txt){
   const hl=(db.holders||[]).find(h=>h.ref.length>=6&&T.includes(" "+h.ref+" ")||T.includes(h.ref));if(hl)o.holder=hl.ref;
   else{const hm=T.match(/(?:HOLDER|PORTE[- ]OUTIL|ATTACHEMENT)\s*[-=:]\s*([A-Z0-9][A-Z0-9 .\-\/]{2,30}?)(?=\s*[|)]|\s{2}|$)/);if(hm)o.holder=hm[1].trim()}
   if(!o.type){const clean0=String(txt||"").replace(/^\s*T\s*\d+\s*[-|:]?\s*/i,"").replace(/\|.*$/,"").trim();if(clean0&&clean0.length<=40)o.type=clean0.toUpperCase()}
-  return o;
+  if(o.type)o.type=typeName(o.type);return o;
 }
 // the operation comment before a tool change, e.g. (CONTOURNAGE EBAUCHE) — not the tool's own description or the program header
 const ncOp=c=>{c=String(c||"").trim();if(!c||c.length>70)return"";if(/^\s*T\s*\d/i.test(c)||/^\s*TOOL\b|DIA\.?\s*OFF|LEN\.?\s*-|PROGRAM|PROGRAMME|DATE|TIME|HEURE|MCX|NC FILE|MATERIAL|MATIERE|POST|^O\d+$/i.test(c))return"";return c.replace(/\s+/g," ")};
