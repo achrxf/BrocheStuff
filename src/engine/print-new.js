@@ -38,7 +38,7 @@ function printPlan(data){
   const info=O.info.map(k=>[({reference:S.ref,program:S.prog,machine:S.mach,material:S.mat,phase:S.ph,ptime:S.pt,ttime:S.tt})[k],k,({reference:1.35,program:1,machine:1.5,material:1,phase:.55,ptime:.75,ttime:.75})[k]]);
   return{S,cfg,O,a,tools,cols,label:k=>k==="chk"?(O.chk>1?S.pm:S.ready):[label(k),...subs(k).filter(j=>j==="diameter"||j==="ra").map(label)].join(" · "),cell:(x,k)=>k==="chk"?[]:cell(x,k),info,revs:O.revs&&Array.isArray(data.revs)?data.revs.slice(-5):[],stamp:data.stamp,center:k=>k==="z"}}
 
-function makePDFNew(data){let logoCut=null,drawCut=null;
+function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   const P=printPlan(data),{S,O,a,tools,cols}=P,{jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4",compress:true});
   for(const [n,b] of Object.entries(FONTS_NEW)){doc.addFileToVFS(n+".ttf",b);doc.addFont(n+".ttf",n,"normal")}
   const X0=14,X1=196,W=X1-X0;
@@ -95,7 +95,9 @@ function makePDFNew(data){let logoCut=null,drawCut=null;
     let y=ty+24+Math.max(0,extra-0)*4.4;
     if(P.info.length){const h=11.6;const tot=P.info.reduce((n,c)=>n+c[2],0);fill("card");let ii=X0;
       // a value too long for one line makes the strip taller
-      const cw=P.info.map(c=>W*c[2]/tot),val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],9.4];let z=fitZ(v,6,9.6,cw[i]-6.4,7.4);font(6,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(6,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
+      font(6,9.6);const nat=P.info.map(c=>{font(6,9.6);const v=tw(pnClean(clean(a[c[1]])));font(5,6.6);return Math.max(18,tw(c[0])+7,v+7.4)}),ns=nat.reduce((p,q)=>p+q,0);
+      // each box gets what its text needs; the room left is shared
+      const cw=ns<=W?nat.map((n,i)=>n+(W-ns)*P.info[i][2]/tot):P.info.map((c,i)=>W*(nat[i]/ns*.6+c[2]/tot*.4));infoW=cw.slice();const val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],9.4];let z=fitZ(v,6,9.6,cw[i]-6.4,7.4);font(6,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(6,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
       const H=Math.max(h,...val.map(([w,z])=>7.6+w.length*z*PT2MM*1.18));doc.roundedRect(X0,y,W,H,2.6,2.6,"F");
       P.info.forEach((c,i)=>{if(i)line(ii,y+2.4,ii,y+H-2.4,"hair",.25);say(c[0],ii+3.2,y+4.3,5,6.6,"mid");const [w,z]=val[i];w.forEach((s,n)=>say(s,ii+3.2,y+8.9+n*z*PT2MM*1.18,6,z,"ink"));ii+=cw[i]});y+=H}
     return y+3.6}
@@ -128,4 +130,4 @@ function makePDFNew(data){let logoCut=null,drawCut=null;
   const NP=doc.getNumberOfPages(),id=[clean(a.number),clean(a.index)?S.ix+" "+clean(a.index):""].filter(Boolean).join("  ·  ");
   for(let p=1;p<=NP;p++){doc.setPage(p);const d=new Date();if(O.printed)say(`${S.printed} ${when(+d)} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`,X0,292.6,4,6.6,"mid");else if(p>1||NP>1)say(id,X0,292.6,4,6.6,"mid");if(NP>1||O.pageNo)say(`${p} / ${NP}`,X1,292.6,5,6.8,"mid","r")}
   doc.setProperties({title:`${S.doc} ${clean(a.number)}`.trim(),creator:"BrocheStuff"});
-  doc.bsNew={P,logo:logoCut,draw:drawCut,CW:CW.slice(),F,X0,X1,rows:ROWS.map(r=>({h:r.h,x:r.x,c:r.c}))};return doc}
+  doc.bsNew={P,infoW,logo:logoCut,draw:drawCut,CW:CW.slice(),F,X0,X1,rows:ROWS.map(r=>({h:r.h,x:r.x,c:r.c}))};return doc}

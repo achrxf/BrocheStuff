@@ -19,7 +19,7 @@ async function v3Once(){if(db.v3)return;const had=db.articles.length||db.machine
   if(had){if(DESK)try{const dir=DIR+SEP+"Backups";try{await Neutralino.filesystem.createDirectory(dir)}catch(e){}await Neutralino.filesystem.writeFile(dir+SEP+`avant-3.0-${stampOf(new Date())}.json`,backupText());ok=true}catch(e){console.error(e)}
     else try{await IDB.put("snaps",Date.now(),{ts:Date.now(),v:"avant-3.0",json:backupText()});ok=true}catch(e){}}
   if(!ok)return;db.v3=1;if(!db.me){const C=new Map();db.articles.forEach(a=>{const w=clean((a.article||{}).preparedBy);if(w)C.set(w,(C.get(w)||0)+1)});const top=[...C].sort((a,b)=>b[1]-a[1])[0];if(top)db.me=top[0]}saveDB();return had}
-let saveAtT=null;function saveMark(k){const el=$("#savest");if(!el)return;clearTimeout(saveAtT);el.dataset.k=k;el.textContent=k==="ok"?L("Enregistré","Saved"):k==="bad"?L("Pas enregistré","Not saved"):"";if(k==="ok")saveAtT=setTimeout(()=>{el.dataset.k="idle"},1800)}
+let saveAtT=null;function saveMark(k){clearTimeout(saveAtT);const E=$$(".savest");E.forEach(el=>{el.dataset.k=k;el.textContent=k==="ok"?L("Enregistré","Saved"):k==="bad"?L("Pas enregistré","Not saved"):""});if(k==="ok")saveAtT=setTimeout(()=>$$(".savest").forEach(el=>{el.dataset.k="idle"}),1800)}
 function saveDB(){if(desk.blocked)return;ensureDB();DIRTY=true;if(DESK){desk.save();return}clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
 function saveNow(){clearTimeout(saveT);saveT=null;if(DESK){desk.save();return}const str=JSON.stringify(db);lsSet(LOGOKEY,JSON.stringify(logo));
   if(STORE==="ls"){canStore=lsSet(DBKEY,str);if(canStore){saveMark("ok");return}}

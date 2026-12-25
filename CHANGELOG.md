@@ -1,3 +1,26 @@
+# 3.1.0 (25 December 2026)
+
+A second pass over every screen of 3.0.
+
+## Fixed
+- Printing: a blank page came out after the sheet and the paper could be set to Letter. Now it prints on A4, one page per page, and sharper (300 dpi)
+- Tool table: opening a sheet left the columns squeezed, as if the sidebar were still open. The table now follows its space at all times
+- Messages stayed on screen after leaving the page they were about
+- Excel: the title touched the logo and the machine name was cut in two lines
+- PDF: the machine name was small and on two lines while there was room beside it
+- Validated sheet: the line number vanished under the mouse, and undo buttons did nothing
+- Small misplacements in menus, windows, the settings table and the program reader
+
+## Better
+- The column titles stay in sight while you scroll a long sheet
+- The article number joins the top bar once the big one has scrolled away; "Enregistré" shows there too
+- Print button in the top bar. Click the preview to see it large, then print or save it
+- Sheet details on two even rows, nothing cut
+- References like HSK63-SF16-90 stay on one line when there is room, and break cleanly when there isn't
+- Reading a program: "One line per operation" or each tool once, and your choice is remembered. When a tool differs from the sheet, it says what the sheet has
+- Checks and the compare window show the values themselves: "LS 35 / 42", with their line numbers
+- Library grouped by day; crossed-out icons for hidden or unprinted columns
+
 # 3.0.0 (24 December 2026)
 
 BrocheStuff now does one thing: the tool sheet. The interface was rewritten from zero. The parts that worked (program reader, PDF, Excel, checks, data format) were kept and corrected.

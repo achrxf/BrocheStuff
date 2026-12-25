@@ -10,7 +10,7 @@ function sheetModelNew(art){
   // the columns of the table, plus the edges the header and the bottom need
   const XS=[];{let x=X0;CW.forEach(w=>{XS.push(x);x+=w});XS.push(x)}
   const E=[...XS],addE=(e,tol)=>{if(e>X0+1&&e<X1-1&&!E.some(v=>Math.abs(v-e)<tol))E.push(e)},T0=1;
-  const IT=info.reduce((n,c)=>n+c[2],0),ib=[];{let x=X0;info.forEach(c=>{x+=(X1-X0)*c[2]/IT;ib.push(x)})}
+  const IT=info.reduce((n,c)=>n+c[2],0),ib=[];{let x=X0;info.forEach((c,i)=>{x+=B.infoW?B.infoW[i]:(X1-X0)*c[2]/IT;ib.push(x)})}
   const SG=[[LB.prep,"preparedBy","prep",38],[LB.appr,"approvedBy","appr",38],[LB.date,"date","date",26]].filter(s=>O[s[2]]),SW=SG.reduce((n,s)=>n+s[3],0);
   const sgx=[];{let x=X1-SW;SG.forEach(g=>{sgx.push(x);x+=g[3]})}
   addE(X1-21,1.6);[X1-70,...ib,...sgx].forEach(e=>addE(e,3.4));E.sort((p,q)=>p-q);
@@ -19,7 +19,7 @@ function sheetModelNew(art){
   // header
   row(9.5);const r2=row(6.4);row(3.6);const r4=row(12.4),r5=row(7),r6=row(2.4);row(2.6);
   const [ix0,ix1]=sp(X1-21,X1),TX=T0+at(X1-(O.draw?70:21))-1;
-  const lgw=O.logo&&logo&&B.logo?B.logo[2]:0,lc=lgw?Math.min(LAST-3,T0+at(X0+lgw+3)):T0;
+  const lgw=O.logo&&logo&&B.logo?B.logo[2]:0,lx=E.findIndex(v=>v>=X0+lgw+1.5),lc=lgw?Math.min(LAST-3,T0+(lx<0?0:lx)):T0;
   box(r2,lc,r2,Math.max(lc,Math.min(TX,ix0-1)),st("doc",{f:F(9.4,6,"mid"),h:"left",v:"center"}),LB.doc);
   const [p0]=sp(X1-62,X1);if(p0>TX||p0>lc)box(r2,Math.max(p0,TX+1),r2,LAST,st("pill",{f:F(7.6,6,done?"green":"red"),h:"right",v:"center"}),done?["✓ "+LB.ok,P.stamp.ts?when(P.stamp.ts):"",P.stamp.who].filter(Boolean).join("  ·  "):"● "+LB.no);
   const num=pnClean(clean(a.number)||"–");box(r4,T0,r4,Math.max(T0,TX),st("num",{f:F(num.length>14?18:num.length>10?23:28,"d","ink"),h:"left",v:"center"}),num);
