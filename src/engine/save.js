@@ -19,6 +19,8 @@ async function v3Once(){if(db.v3)return;const had=db.articles.length||db.machine
   if(had){if(DESK)try{const dir=DIR+SEP+"Backups";try{await Neutralino.filesystem.createDirectory(dir)}catch(e){}await Neutralino.filesystem.writeFile(dir+SEP+`avant-3.0-${stampOf(new Date())}.json`,backupText());ok=true}catch(e){console.error(e)}
     else try{await IDB.put("snaps",Date.now(),{ts:Date.now(),v:"avant-3.0",json:backupText()});ok=true}catch(e){}}
   if(!ok)return;db.v3=1;if(!db.me){const C=new Map();db.articles.forEach(a=>{const w=clean((a.article||{}).preparedBy);if(w)C.set(w,(C.get(w)||0)+1)});const top=[...C].sort((a,b)=>b[1]-a[1])[0];if(top)db.me=top[0]}saveDB();return had}
+// first start of version 4: a copy, then the column layouts become templates
+async function v4Once(){if(db.v4||desk.blocked)return;if(db.v3&&(db.articles.length||db.machines.length||db.catalog.length))try{if(DESK)await Neutralino.filesystem.writeFile(DIR+SEP+"Backups"+SEP+`avant-4.0-${stampOf(new Date())}.json`,backupText());else await IDB.put("snaps",Date.now(),{ts:Date.now(),v:"avant-4.0",json:backupText()})}catch(e){console.error(e)}tplMigrate();db.v4=1;saveDB()}
 let saveAtT=null;function saveMark(k){clearTimeout(saveAtT);const E=$$(".savest");E.forEach(el=>{el.dataset.k=k;el.textContent=k==="ok"?L("Enregistré","Saved"):k==="bad"?L("Pas enregistré","Not saved"):""});if(k==="ok")saveAtT=setTimeout(()=>$$(".savest").forEach(el=>{el.dataset.k="idle"}),1800)}
 function saveDB(){if(desk.blocked)return;ensureDB();DIRTY=true;if(DESK){desk.save();return}clearTimeout(saveT);saveT=setTimeout(saveNow,300)}
 function saveNow(){clearTimeout(saveT);saveT=null;if(DESK){desk.save();return}const str=JSON.stringify(db);lsSet(LOGOKEY,JSON.stringify(logo));
@@ -42,10 +44,10 @@ async function takeSnapshot(force){if(!DIRTY&&!force||desk.blocked)return;DIRTY=
 async function listSnapshots(){if(DESK){const out=[];const rd=async(dir,re,f)=>{try{(await Neutralino.filesystem.readDirectory(dir)).map(e=>e.entry).forEach(n=>{const m=n.match(re);if(m)out.push({id:dir+SEP+n,...f(m)})})}catch(e){}};
     await rd(DIR+SEP+"Backups"+SEP+"auto",/^auto-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),k:"auto"}));
     await rd(DIR+SEP+"Backups",/^backup-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3]),k:"day"}));
-    await rd(DIR+SEP+"Backups",/^avant-3\.0-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3]),k:"v2"}));await rd(DIR+SEP+"Backups",/^avant-zero-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(?:\d\d)?\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),k:"zero"}));return out.sort((a,b)=>b.ts-a.ts)}
-  try{const m=await IDB.all("snaps");return[...m.values()].sort((a,b)=>b.ts-a.ts).map(s=>({id:s.ts,ts:s.ts,k:s.v==="avant-zero"?"zero":s.v?"v2":"auto"}))}catch(e){return[]}}
+    await rd(DIR+SEP+"Backups",/^avant-([34])\.0-(\d{4})-(\d\d)-(\d\d)\.json$/,m=>({ts:+new Date(+m[2],m[3]-1,+m[4]),k:m[1]==="3"?"v2":"v3"}));await rd(DIR+SEP+"Backups",/^avant-zero-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)(?:\d\d)?\.json$/,m=>({ts:+new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]),k:"zero"}));return out.sort((a,b)=>b.ts-a.ts)}
+  try{const m=await IDB.all("snaps");return[...m.values()].sort((a,b)=>b.ts-a.ts).map(s=>({id:s.ts,ts:s.ts,k:s.v==="avant-zero"?"zero":s.v==="avant-4.0"?"v3":s.v?"v2":"auto"}))}catch(e){return[]}}
 // start again: a full copy is written, read back and compared; only then the chosen parts are emptied. Returns where the copy is, or null and nothing changed.
-const ZERO={sheets:["articles","trash","artNotes"],tools:["catalog","stockLog"],holders:["holders"],asm:["assemblies"],machines:["machines"]};
+const ZERO={sheets:["articles","trash","artNotes","artTimes"],parts:["parts"],tools:["catalog","stockLog"],holders:["holders"],asm:["assemblies"],machines:["machines"]};
 async function zeroCopy(){const tx=backupText(),d=new Date(),p=n=>String(n).padStart(2,"0"),n=`avant-zero-${stampOf(d)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.json`;try{
     if(DESK){const dir=DIR+SEP+"Backups";try{await Neutralino.filesystem.createDirectory(dir)}catch(e){}await Neutralino.filesystem.writeFile(dir+SEP+n,tx);return await Neutralino.filesystem.readFile(dir+SEP+n)===tx?{name:n,path:dir+SEP+n,text:tx}:null}
     const ts=+d;await IDB.put("snaps",ts,{ts,v:"avant-zero",json:tx});const s=await IDB.get("snaps",ts);return s&&s.json===tx?{name:n,text:tx}:null}catch(e){console.error("copy",e);return null}}
@@ -54,9 +56,9 @@ async function zeroData(parts){if(desk.blocked)return null;commitPending();const
 async function loadSnapshot(id){if(DESK)return JSON.parse(await Neutralino.filesystem.readFile(id));const s=await IDB.get("snaps",id);return s?JSON.parse(s.json):null}
 // bring a backup back: everything, or only what is missing here
 async function restoreData(d,mode){if(!d||!Array.isArray(d.machines)||!Array.isArray(d.articles))return false;await takeSnapshot(true);
-  if(mode==="add"){const add=(k,key)=>{const have=new Set((db[k]||[]).map(x=>x[key]));db[k]=[...(db[k]||[]),...(d[k]||[]).filter(x=>!have.has(x[key]))]};add("machines","id");add("articles","id");add("catalog","code");add("holders","ref");add("assemblies","code");add("layouts","id")}
+  if(mode==="add"){const add=(k,key)=>{const have=new Set((db[k]||[]).map(x=>x[key]));db[k]=[...(db[k]||[]),...(d[k]||[]).filter(x=>!have.has(x[key]))]};add("machines","id");add("articles","id");add("catalog","code");add("holders","ref");add("assemblies","code");add("layouts","id");if(d.parts)add("parts","number");if(d.tpls)add("tpls","id")}
   else{const keep={v3:1,me:db.me};dbTake(d);db.v3=1;db.me=db.me||keep.me;desk.logoDirty=true}
-  ensureDB();cur=null;saveNow();return true}
+  ensureDB();tplMigrate();cur=null;saveNow();return true}
 async function download(name,blob,kind){if(DESK)return desk.saveAs(name,blob,kind);const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return"downloads"}
 const openPath=p=>Neutralino.os.open(p).catch(()=>Neutralino.os.open("file:///"+String(p).replace(/\\/g,"/")));
 function savedToast(name,p){if(DESK)toast(L(`${name} enregistré`,`${name} saved`),{label:L("Ouvrir","Open"),fn:()=>openPath(p)});else toast(L(`${name} est dans vos téléchargements`,`${name} is in your downloads`))}

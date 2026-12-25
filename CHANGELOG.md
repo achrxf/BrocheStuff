@@ -1,3 +1,25 @@
+# 4.0.0 (25 December 2026)
+
+Set everything up once, then only make sheets.
+
+## New
+- Set-up page: machines, tools, holders, articles and templates, step by step, each with its Excel import
+- Articles: their number fills the top of the sheet (designation, reference, index, material). The page shows which articles have no sheet yet
+- Templates for the PDF and for Excel, separate, as many as needed: columns, titles, order, text style, top and bottom, look, with a live preview. One is the default, a machine can have its own, a sheet can choose another
+- Set up the tools: after a program, each T is matched with the machine's assemblies, or with a tool of the list and a holder that fits the machine's taper. Sure matches are accepted together
+- Assemblies belong to a machine. A code typed on another machine makes that machine's own copy. Shared assemblies are still possible (Settings, Sheets)
+- Holders have their own page
+
+## Better
+- A validated sheet keeps the templates it was signed with
+- The sheet shows every column its two templates print; the settings are all in one place
+- Escape closes the window on top every time
+
+## Fixed
+- The phase time and the article time were never printed since 3.0
+
+The earlier column layouts became templates. Sheets validated before keep their look. A copy is made at the first start.
+
 # 3.3.0 (25 December 2026)
 
 Simpler everywhere, and your own words for the tools.

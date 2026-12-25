@@ -50,7 +50,7 @@ async function xlImagesNew(art,md){const key=[LANG,logo?(logo.data||"").length:0
     for(const [k,[x,y,w,h]] of Object.entries(md.cuts)){const cv=document.createElement("canvas");cv.width=Math.ceil(w*PX);cv.height=Math.ceil(h*PX);const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.translate(-x*PX,-y*PX);await pg.render({canvasContext:g,viewport:pg.getViewport({scale:PX*25.4/72})}).promise;
       out[k]=await new Promise(res=>cv.toBlob(b=>b.arrayBuffer().then(q=>res({bytes:new Uint8Array(q),url:cv.toDataURL("image/png")})),"image/png"))}pdf.destroy();XN_CACHE.set(key,out)}catch(e){console.error(e)}return out}
 // one entry for both designs
-const modelOf=art=>designOf(art)==="original"?sheetModel(art):sheetModelNew(art);
+const modelOf=art=>designXOf(art)==="original"?sheetModel(art):sheetModelNew(art);
 const imagesOf=(art,md)=>md.neu?xlImagesNew(art,md):xlImages(art,md);
 async function sheetXLSX(art){const md=modelOf(art),imgs=await imagesOf(art,md),nm=L("Fiche outils","Tool list");
   return bookXLSX([{name:nm,title:`${nm} ${clean(art.article&&art.article.number)}`.trim(),md,imgs},{name:XL_RAW,md:rawModel(art),hidden:true}],0)}

@@ -5,7 +5,7 @@ const H=require("path").resolve(__dirname,"..");fs.mkdirSync("/tmp/bs-tests",{re
 await p.goto("file://"+H+"/build/dist/demo.html");for(let i=0;i<200&&!await E(()=>window.BS_READY);i++)await w(50);
 const dl=async(f,n)=>{const[d]=await Promise.all([p.waitForEvent("download"),E(f)]);await d.saveAs(O+n);return O+n};const drop=async(files)=>{await E(async F=>{takeFiles(F.map(([n,b])=>new File([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],n)),route.view==="mach"?route.id:null)},files.map(([n,f])=>[n,fs.readFileSync(f).toString("base64")]));await w(900)};
 const NC=H+"/tests/nc/";if(!fs.existsSync(NC+"big.nc"))fs.writeFileSync(NC+"big.nc",require("zlib").gunzipSync(fs.readFileSync(NC+"big.nc.gz")));
-const key=()=>E(()=>cur.tools.filter(x=>realTools([x]).length).map(x=>["t","type","diameter","ra","insert","ls","holder","code","op"].map(k=>clean(x[k])).join("|")).join("\n"));
+await E(()=>{db.noMount=1});const key=()=>E(()=>cur.tools.filter(x=>realTools([x]).length).map(x=>["t","type","diameter","ra","insert","ls","holder","code","op"].map(k=>clean(x[k])).join("|")).join("\n"));
 await E(()=>go("#a-demo4417"));await w(1200);const K=await key();
 for(const ds of["new","original"]){await E(d=>{cur.design=d;changed({})},ds);const f=await dl(()=>expPDF(cur),ds+".pdf"),x=await dl(()=>expXLSX(cur),ds+".xlsx");
   const tx=execSync(`pdftotext -layout ${f} -`).toString();T(ds+" pdf text",["4417-092","SUPPORT DE VÉRIN","T21","HSK63-SF16-90","F048","AL 7075-T7351"].every(s=>tx.toUpperCase().includes(s)),tx.slice(0,500));

@@ -1,5 +1,6 @@
 /* ---------- interface: icons, messages, menus, windows ---------- */
 const IC={
+  part:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/>',hold:'<path d="M8 3h8l-1.500 7h-5zM7 10h10v3H7zM9.500 13h5v8h-5z"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="m14.5 5-7 7 7 7"/>',fwd:'<path d="m9.5 5 7 7-7 7"/>',down:'<path d="m6 9.5 6 6 6-6"/>',
   side:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',insp:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
   undo:'<path d="M8.5 5 4 9.5 8.5 14"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/>',redo:'<path d="M15.5 5 20 9.5 15.5 14"/><path d="M19.5 9.500H10a5.5 5.5 0 0 0 0 11h3"/>',
@@ -38,6 +39,8 @@ function menu(at,items,o={}){closeMenu();const m=document.createElement("div");m
 
 /* a window that slides over the page. Returns its element; close it with closeWin(). */
 const WINS=[];
+// Escape closes the window on top even when nothing in it has the focus
+document.addEventListener("keydown",e=>{const W=WINS[WINS.length-1];if(e.key!=="Escape"||!W||menuEl||e.defaultPrevented||W.w.contains(e.target)||e.target.closest&&e.target.closest(".pal"))return;e.preventDefault();W.el.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}))});
 function openWin(html,o={}){closeMenu();$("#toast").classList.remove("on");const back=document.activeElement,w=document.createElement("div");w.className="winback"+(o.clear?" clear":"");w.innerHTML=`<div class="sheetwin ${o.cls||""}" role="dialog" aria-modal="true" ${o.label?`aria-label="${esc(o.label)}"`:""} tabindex="-1">${html}</div>`;document.body.append(w);const W={w,el:w.firstElementChild,back,o};WINS.push(W);
   const app=$("#app");if(app)app.inert=true;w.addEventListener("pointerdown",e=>{if(e.target===w){if(o.stay)return;W.down=1}});w.addEventListener("click",e=>{if(e.target===w&&W.down)closeWin();W.down=0});
   w.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menuEl&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();if(!o.stay)closeWin()}else if(e.key==="Tab"){const F=$$('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',W.el).filter(x=>x.offsetParent);if(!F.length)return;const a=F[0],b=F[F.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus()}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus()}}});

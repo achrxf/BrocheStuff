@@ -664,7 +664,7 @@ function bookXLSX(list,active){
 const histLab=h=>h.act==="create"?t("hCreate"):h.act==="validate"?t("hValidate")+(h.ix?" · "+t("index")+" "+h.ix:""):h.act==="newindex"?t("hNewIndex",h.ix):h.act==="reopen"?t("hReopen"):h.act==="import"?t("hToolImp"):h.act==="archive"?t("index")+" "+h.ix:h.act==="revert"?t("hRevert",h.from,h.ix):h.act==="move"?t("hMove",h.from,h.to):h.act==="phase"?(h.text||t("hPhase",h.ph)):h.act==="merge"?h.text:h.act==="merged"?(LANG==="fr"?"Fiche fusionnée : ":"Merged sheet: ")+(h.ix||""):t("hEdit");
 const histDet=h=>h.act==="edit"?[(h.f||[]).map(k=>k==="number"?t("articleNumber"):t(k)||k).join(", "),(h.t||[]).length?`${t("hTools")} ${(h.t||[]).slice(0,12).join(" ")}${h.t.length>12?"…":""}`:""].filter(Boolean).join(" · "):h.act==="newindex"&&h.from?`${h.from} → ${h.ix}${h.why?" · "+h.why:""}`:h.act==="newindex"&&h.why?h.why:h.act==="revert"&&h.why?h.why:h.src||"";
 // the article as it was at one index (the current one is the article itself)
-const verArt=(art,V)=>{if(V.cur)return art;const s=V.snap;return{...art,article:s.article,tools:s.tools,machineId:s.machineId||art.machineId,design:s.design||"original",status:V.act==="validate"?"done":"progress",validated:V.act==="validate"?{ts:V.ts,who:V.who}:null}};
+const verArt=(art,V)=>{if(V.cur)return art;const s=V.snap;return{...art,article:s.article,tools:s.tools,machineId:s.machineId||art.machineId,design:s.design||"original",fz:s.fz,...(s.fz?{layoutData:undefined}:{}),status:V.act==="validate"?"done":"progress",validated:V.act==="validate"?{ts:V.ts,who:V.who}:null}};
 // the change list: every entry of the history, then what changed from one index to the next
 function changeRows(art){const L=ixVersions(art),H=[...(art.history||[])].reverse();
   const log=H.map(h=>({ts:h.ts,ix:h.ix||"",who:h.who||"",what:histLab(h),det:histDet(h)}));
@@ -727,8 +727,8 @@ function sheetPDF(art){
   const doc=makeSheetPDF(sheetData(art),designOf(art)),a=art.article||{};
   const keep=["number","index","designation","reference","program","material","preparedBy","approvedBy","date","notes"];
   const pack={v:1,article:Object.fromEntries(keep.filter(k=>clean(a[k])).map(k=>[k,a[k]])),machine:clean(sheetData(art).article.machine),
-    tools:realTools(art.tools).map(x=>Object.fromEntries([...BASEK,...sheetCfg(art).extra.map(e=>xKey(e.id))].filter(k=>clean(x[k])).map(k=>[k,x[k]]))),
-    layout:(()=>{const id=layoutIdOf(art),c=sheetCfg(art);return id==="std"&&!art.layoutData?null:{id,name:layoutName(id),...c}})(),status:art.status==="done"?"done":"progress",validated:art.validated||null};
+    tools:realTools(art.tools).map(x=>Object.fromEntries([...BASEK,...cfgScr(art).extra.map(e=>xKey(e.id))].filter(k=>clean(x[k])).map(k=>[k,x[k]]))),
+    layout:(()=>{const TP=tplOf(art,"pdf");if(TP)return{id:TP.id,name:TP.name,...cfgScr(art),hidden:TP.hidden,joinTo:TP.joinTo||{},noprint:["asm"]};const id=layoutIdOf(art),c=sheetCfg(art);return id==="std"&&!art.layoutData?null:{id,name:layoutName(id),...c}})(),status:art.status==="done"?"done":"progress",validated:art.validated||null};
   try{(doc.setDocumentProperties||doc.setProperties).call(doc,{title:(LANG==="en"?"Tool list ":"Fiche outils ")+clean(a.number),subject:"BrocheStuff",creator:"BrocheStuff",keywords:PDFTAG+b64u(JSON.stringify(pack))})}catch(e){console.warn(e)}
   return doc;
 }
@@ -780,7 +780,7 @@ const STYC=["red","blue","grey","green"],STYSZ=[0.8,0.9,1,1.15,1.3,1.5];
 const normStyle=o=>{const out={};Object.entries(o||{}).forEach(([k,v])=>{if(!v||typeof v!=="object")return;const x={};
   if(+v.k&&+v.k!==1)x.k=Math.max(0.7,Math.min(1.6,+v.k));if(v.b===true||v.b===false)x.b=v.b;if(STYC.includes(v.c))x.c=v.c;if(v.u)x.u=true;if(Object.keys(x).length)out[k]=x});return out};
 // what a layout prints above and below the tool table (the phase is there only when a layout asks for it)
-const INFOK=["reference","program","machine","material","phase"],DEFINFO=["reference","program","machine","material"];
+const INFOK=["reference","program","machine","material","phase","ptime","ttime"],DEFINFO=["reference","program","machine","material"];
 // bottom boxes, every-page lines, header and rows; layouts from before 2.12 had one box for the three signatures and one for page number + date
 const BLANKN=[0,2,4,6,8];
 const normOpt=o=>{o=o||{};const sg=o.sign!==false,b=(k,d)=>o[k]===undefined?d:!!o[k];
@@ -1055,7 +1055,7 @@ const asmSig=x=>ASMF.map(k=>k==="diameter"?normDia(x[k]):k==="code"?normCode(x[k
 const asmReady=x=>!!clean(x.holder)&&(!!clean(x.code)||(!!clean(x.type)&&!!clean(x.diameter)));
 const asmKey=v=>{const m=/^\s*AS[\s-]*0*(\d{1,6})\s*$/i.exec(String(v||""));return m?"AS"+m[1].padStart(4,"0"):null};
 const asmFind=v=>{const k=asmKey(v);return k?asmList().find(a=>a.code===k)||null:null};
-const asmOfTool=x=>{if(!asmReady(x))return null;const s=asmSig(x);return asmList().find(a=>a.sig===s)||null};
+const asmOfTool=(x,mid)=>{if(!asmReady(x))return null;const s=asmSig(x),F=asmList().filter(a=>a.sig===s&&asmFor(a,mid));return F.find(a=>a.mid)||F[0]||null};
 function asmNext(){let n=0;asmList().forEach(a=>{const m=/^AS(\d+)$/.exec(a.code||"");if(m)n=Math.max(n,+m[1])});return "AS"+String(n+1).padStart(4,"0")}
 // two PCs that made the same code at the same time: the later one takes the next free code
 function asmFix(){const L=asmList(),seen=new Set();[...L].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(a=>{if(!a.sig)a.sig=asmSig(a.tool||{});if(!a.code||seen.has(a.code))a.code=asmNext();seen.add(a.code)})}
@@ -1066,8 +1066,8 @@ const fillSame=(k,a,b)=>{a=clean(a);b=clean(b);if(k==="diameter")return normDia(
 function asmDiffs(x){const a=clean(x.asm)&&asmFind(x.asm);if(!a)return null;return ASMF.filter(k=>clean(a.tool[k])&&!fillSame(k,x[k],a.tool[k]))}
 function cribTool(c){const o={};CRIBMAP.forEach(([tk,ck])=>{if(clean(c[ck]))o[tk]=c[ck]});return o}
 // the assemblies a row could be: every box the row has is the same in the assembly
-function asmFits(x){if(clean(x.asm))return [];const F=ASMF.filter(k=>clean(x[k]));if(!F.some(k=>k==="code"||k==="holder"))return [];
-  return asmList().filter(a=>F.every(k=>clean(a.tool[k])&&fillSame(k,x[k],a.tool[k])))}
+function asmFits(x,mid){if(clean(x.asm))return [];const F=ASMF.filter(k=>clean(x[k]));if(!F.some(k=>k==="code"||k==="holder"))return [];
+  return asmList().filter(a=>asmFor(a,mid)&&F.every(k=>clean(a.tool[k])&&fillSame(k,x[k],a.tool[k])))}
 const locUnderC=cfg=>!!(cfg&&cfg.joinTo&&cfg.joinTo.loc==="code");
 // the location lines of a row: each tool code's place in the crib, then (layout option) each holder's
 function locLines(x,cfg){if(!x)return "";const o=((cfg||LAYCFG)&&(cfg||LAYCFG).opt)||{},out=[];
@@ -1087,14 +1087,14 @@ const cmpV=(f,v)=>{v=clean(v);if(!v)return "";if(f==="diameter")return normDia(v
 function opsConflicts(tools){const out=[];opsGroups(tools).forEach(g=>{if(g.length<2)return;const k=normT(g[0].t);
   const diff=IDK.filter(f=>new Set(g.map(x=>cmpV(f,x[f])).filter(Boolean)).size>1);
   if(diff.length)out.push({t:k,fields:diff,txt:diff.map(f=>`${f==="corrH"?"H":f==="corrD"?"D":colLabel(f==="corrH"||f==="corrD"?"corr":f)} ${[...new Set(g.map(x=>clean(x[f])).filter(Boolean))].join(" / ")}`).join(" · ")})});return out}
-const prDef=(cfg,k)=>k==="op"?false:!((cfg&&cfg.noprint)||["asm"]).includes(k);
+const prDef=(cfg,k)=>cfg&&cfg.tpl?!(cfg.noprint||[]).includes(k):k==="op"?false:!((cfg&&cfg.noprint)||["asm"]).includes(k);
 function prOn(art,k,cfg){const P=(art&&art.pr)||{};if(Object.prototype.hasOwnProperty.call(P,k))return !!P[k];return prDef(cfg||cfgOf(art),k)}
 // the layout as it is printed: the columns not printed are left out, and nothing is put under them
 function printCfg(cfg,art){if(!cfg)return cfg;const keys=[...LABK.filter(k=>k!=="t"),...(cfg.extra||[]).map(x=>xKey(x.id))].filter(k=>!prOn(art,k,cfg));
   if(!keys.length)return cfg;const hidden=[...new Set([...(cfg.hidden||[]),...keys])],joinTo={};
   Object.entries(cfg.joinTo||{}).forEach(([k,to])=>{if(!hidden.includes(k)&&!hidden.includes(to))joinTo[k]=to});
   return{...cfg,hidden,joinTo,join:Object.keys(joinTo)}}
-const snapOf=a=>JSON.parse(JSON.stringify({article:a.article,tools:realTools(a.tools),machineId:a.machineId,design:designOf(a)}));
+const snapOf=a=>JSON.parse(JSON.stringify({article:a.article,tools:realTools(a.tools),machineId:a.machineId,design:designOf(a),...(fzOf(a)?{fz:fzOf(a)}:{})}));
 function ixVersions(art){const m=new Map();
   [...(art.history||[])].reverse().forEach(h=>{if(h.snap&&h.ix!=null&&h.ix!==""&&(h.act==="validate"||h.act==="archive"))m.set(h.ix,{ix:h.ix,snap:h.snap,ts:h.ts,who:h.who,act:h.act})});
   const curIx=art.article.index||"";m.delete(curIx);
@@ -1137,7 +1137,8 @@ function mergeList(b,m,t,key){
   t.forEach(x=>one(x[key]));m.forEach(x=>one(x[key]));return out}
 function merge3db(b,m,t){const out={...m,...t};
   // simple settings: the side that changed them wins; the bin is combined like the sheets
-  const LISTS=["machines","articles","catalog","holders","layouts","artNotes","assemblies","stockLog","trash"];for(const k of new Set([...Object.keys(m),...Object.keys(t)])){if(LISTS.includes(k))continue;if(J_(m[k])!==J_(b[k])){if(m[k]===undefined)delete out[k];else out[k]=isObj_(m[k])&&isObj_(t[k])?mergeObj(isObj_(b[k])?b[k]:{},m[k],t[k]):m[k]}else if(t[k]===undefined)delete out[k]}
+  const LISTS=["tpls","parts","artTimes","machines","articles","catalog","holders","layouts","artNotes","assemblies","stockLog","trash"];for(const k of new Set([...Object.keys(m),...Object.keys(t)])){if(LISTS.includes(k))continue;if(J_(m[k])!==J_(b[k])){if(m[k]===undefined)delete out[k];else out[k]=isObj_(m[k])&&isObj_(t[k])?mergeObj(isObj_(b[k])?b[k]:{},m[k],t[k]):m[k]}else if(t[k]===undefined)delete out[k]}
+  [["tpls","id"],["parts","number"],["artTimes","num"]].forEach(([k,q])=>{if(b[k]||m[k]||t[k])out[k]=mergeList(b[k]||[],m[k]||[],t[k]||[],q)});
   out.trash=mergeList(b.trash||[],m.trash||[],t.trash||[],"id");
   for(const [col,key] of [["machines","id"],["articles","id"],["catalog","code"],["holders","ref"]])out[col]=mergeList(b[col]||[],m[col]||[],t[col]||[],key);
   out.layouts=mergeList(b.layouts||[],m.layouts||[],t.layouts||[],"id");if(!out.layouts.length)delete out.layouts;
@@ -1189,7 +1190,7 @@ function opsMergeCfg(tools,cfg){const TK=["time",...xTimeKeys(cfg,"time")],LK=["
 // the total line, at the bottom of the PDF and the Excel
 function tmTotal(rows,cfg){const TK=["time",...xTimeKeys(cfg,"time")],o={t:t("mTotal"),_total:1};let any=0;TK.forEach(k=>{const v=tmSum(rows.filter(x=>!x._total).map(x=>x[k]));if(v){o[k]=v;any=1}});return any?o:null}
 // the sum of a sheet's operation times, and its phase time (typed, or else that sum)
-function toolTimeOf(a){try{const T=tmTotal(realTools(a.tools),cfgOf(a));return T?(T.time||""):""}catch(_){return durSum(realTools(a.tools).map(x=>x.time))}}
+function toolTimeOf(a){try{const T=tmTotal(realTools(a.tools),cfgScr(a));return T?(T.time||""):""}catch(_){return durSum(realTools(a.tools).map(x=>x.time))}}
 const phaseTimeOf=a=>clean(a.article&&a.article.ptime)||toolTimeOf(a);
 // the article's total time: shared by every phase (like the note); typed, or else the sum of the phases
 const artTime=a=>{const k=numKey(a);return k&&(db.artTimes||[]).find(n=>n.num===k)||null};
@@ -1198,7 +1199,7 @@ function setArtTime(a,v){const k=numKey(a);if(!k)return;db.artTimes=db.artTimes|
 const phasesSum=a=>durSum(phasesOf(a).map(phaseTimeOf));
 // printed when the tick under the box is on (for every sheet), or when a layout asks for it (Columns → Header)
 const ppOn=k=>!!(db&&db.prTimes&&db.prTimes[k]);
-function ppCols(c){if(!c||!c.opt)return c;const add=["ptime","ttime"].filter(k=>ppOn(k)&&!c.opt.info.includes(k));if(!add.length)return c;return{...c,opt:{...c.opt,info:INFOK.filter(k=>c.opt.info.includes(k)||add.includes(k))}}}
+function ppCols(c){if(!c||!c.opt||c.tpl)return c;const add=["ptime","ttime"].filter(k=>ppOn(k)&&!c.opt.info.includes(k));if(!add.length)return c;return{...c,opt:{...c.opt,info:INFOK.filter(k=>c.opt.info.includes(k)||add.includes(k))}}}
 // a sheet can hold several phases: "10, 20"
 const phList=a=>clean(a&&a.article&&a.article.phase).split(/\s*[,;\/·+]\s*|\s+/).filter(Boolean);
 const phJoin=L=>[...new Set(L)].sort((p,q)=>String(p).localeCompare(String(q),undefined,{numeric:true})).join(", ");
