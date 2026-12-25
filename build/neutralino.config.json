@@ -15,6 +15,9 @@
   },
   "nativeAllowList": [
     "app.exit",
+    "window.isMinimized",
+    "window.unminimize",
+    "window.focus",
     "os.getPath",
     "os.showSaveDialog",
     "os.open",
@@ -53,6 +56,9 @@
       "url": "/",
       "nativeAllowList": [
         "app.exit",
+        "window.isMinimized",
+        "window.unminimize",
+        "window.focus",
         "os.getPath",
         "os.showSaveDialog",
         "os.open",

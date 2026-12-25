@@ -1,3 +1,10 @@
+# 4.3.1 (25 December 2026)
+
+Found on a real Windows PC.
+
+- After an update, the window comes back in front instead of staying in the task bar
+- A machine with only a short name showed it twice
+
 # 4.3.0 (25 December 2026)
 
 Tested by 460 simulated users, then read line by line three times.
