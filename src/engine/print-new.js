@@ -9,7 +9,7 @@ const pnClean=s=>String(s??"").replace(/∠/g,"°").replace(/⌀/g,"Ø").replace
 const pnLines=v=>pnClean(v).split("\n").map(x=>x.trim()).filter((x,i,A)=>x||A.slice(i+1).some(Boolean));
 
 function printPlan(data){
-  const EN=LANG==="en",S=EN?{more:"continued",doc:"Tool list",ix:"Index",ref:"Reference",prog:"Program",mach:"Machine",mat:"Material",ph:"Phase",pt:"Phase time",tt:"Total time",notes:"Notes",prep:"Prepared by",appr:"Approved by",date:"Date",ok:"Validated",no:"Not validated",page:"Page",printed:"Printed",revs:"Revisions",why:"Reason",by:"Validated by",ins:"Insert",loc:"Loc.",ready:"Ready",pm:"Prep  Mount"}
+  const EN=LANG==="en",S=EN?{more:"continued",doc:"Tool list",ix:"Rev.",ref:"Reference",prog:"Program",mach:"Machine",mat:"Material",ph:"Phase",pt:"Phase time",tt:"Total time",notes:"Notes",prep:"Prepared by",appr:"Approved by",date:"Date",ok:"Validated",no:"Not validated",page:"Page",printed:"Printed",revs:"Revisions",why:"Reason",by:"Validated by",ins:"Insert",loc:"Loc.",ready:"Ready",pm:"Prep  Mount"}
     :{more:"suite",doc:"Fiche outils",ix:"Indice",ref:"Référence",prog:"Programme",mach:"Machine",mat:"Matière",ph:"Phase",pt:"Temps phase",tt:"Temps total",notes:"Remarques",prep:"Établi par",appr:"Approuvé par",date:"Date",ok:"Validée",no:"Non validée",page:"Page",printed:"Imprimé le",revs:"Révisions",why:"Motif",by:"Validé par",ins:"Plaq.",loc:"Empl.",ready:"Prêt",pm:"Prép.  Monté"};
   const cfg=data.cols||normCfg(null),O=normOpt(cfg.opt);O.info=(cfg.opt&&Array.isArray(cfg.opt.info)?cfg.opt.info:O.info).filter(k=>INFOK.includes(k));
   const a=data.article||{},tools=realTools(data.tools),STY=cfg.style||{},hid=new Set(cfg.hidden||[]),J=cfg.joinTo||{};
@@ -37,7 +37,7 @@ function printPlan(data){
     if(k==="type"&&O.tnotes&&clean(x.notes))pnLines(x.notes).forEach(v=>out.push([{s:v,w:4,z:7.6,c:"mid"}]));
     return out.length?out:k==="op"||k==="loc"||k.startsWith("x_")?[]:[none(k)]};
   if(O.chk)cols.push("chk");
-  const info=O.info.map(k=>[({reference:S.ref,program:S.prog,machine:S.mach,material:S.mat,phase:S.ph,ptime:S.pt,ttime:S.tt})[k],k,({reference:1.35,program:1,machine:1.5,material:1,phase:.55,ptime:.75,ttime:.75})[k]]);
+  const info=O.info.filter(k=>k!=="phase"||clean(a.phase)).map(k=>[({reference:S.ref,program:S.prog,machine:S.mach,material:S.mat,phase:S.ph,ptime:S.pt,ttime:S.tt})[k],k,({reference:1.35,program:1,machine:1.5,material:1,phase:.55,ptime:.75,ttime:.75})[k]]);
   return{S,cfg,O,a,tools,cols,label:k=>k==="chk"?(O.chk>1?S.pm:S.ready):[label(k),...subs(k).filter(j=>j==="diameter"||j==="ra").map(label)].join(" · "),cell:(x,k)=>k==="chk"?[]:cell(x,k),info,revs:O.revs&&Array.isArray(data.revs)?data.revs.slice(-5):[],stamp:data.stamp,center:k=>k==="z"}}
 
 /* the little drawing of the tool, in lines (the same as on screen) */
@@ -71,8 +71,10 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   // ---- the bottom of the last page is measured first: the table takes what is left
   const SG=[[S.prep,"preparedBy","prep",38],[S.appr,"approvedBy","appr",38],[S.date,"date","date",25]].filter(s=>O[s[2]]),SW=SG.reduce((n,s)=>n+s[3],0);
   const NW=W-SW;font(5,9);const NT=O.notes?pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)):[],NZ=NT.length>5?7.4:9;if(NZ<8){font(5,NZ);NT.splice(0,NT.length,...pnLines(a.notes).flatMap(s=>wrap(s,NW-6.4)))}
-  const BH=O.notes||SG.length?Math.max(10.6,5.4+NT.length*NZ*PT2MM*1.28+1.4):0,RVH=P.revs.length?7+P.revs.length*5.2+3:0,BOT=288.6;
-  const LIM=287.6,LAST=BOT-BH-RVH-(BH||RVH?2.6:0),TOP=20.4+20.4+(P.info.length?15.2:3.6)+7,DN=O.dens==="a"?1.28:O.dens==="c"?.82:1,GW0=O.pic!==false&&cols.includes("type")?7.2:0;
+  let BH=O.notes||SG.length?Math.max(10.6,5.4+NT.length*NZ*PT2MM*1.28+1.4):0,RVH=P.revs.length?7+P.revs.length*5.2+3:0,BOT=288.6;
+  // with few tools the small print has room to be bigger; the main text never changes
+  const XS=tools.length<=16?1.14:1;
+  let LAST=BOT-BH-RVH-(BH||RVH?2.6:0);const LIM=287.6,TOP=20.4+20.4+(P.info.length?15.2:3.6)+7,DN=O.dens==="a"?1.28:O.dens==="c"?.82:1,GW0=O.pic!==false&&cols.includes("type")?7.2:0;
   let F=1,CW=null;const SM=(f,tight)=>{const w=cols.map(k=>need(k,f,tight)),q=w.reduce((p,x)=>p+x,0);return q<=W+.01?w:null},nR0=tools.length+(O.blank||0);
   // the size asked for in the template (large only when it fits); smaller when there is no room, never cut
   const CAP=O.txt==="s"?.9:1;
@@ -84,7 +86,7 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
       if(left>.05){const G=cols.map(k=>k==="type"?2.6:k==="holder"?2:k==="op"?1.8:k==="chk"||k==="t"?.3:k.startsWith("x_")||k==="insert"||k==="loc"?1:.7),gs=G.reduce((p,q)=>p+q,0);CW=CW.map((w,i)=>w+left*G[i]/gs)}}}
   const CX=[];{let x=X0;CW.forEach(w=>{CX.push(x);x+=w})}
   // ---- a cell laid out in its column: nothing is ever cut (the text wraps, and only then gets smaller)
-  const lay=(cl,k,i)=>{const max=CW[i]-PADX-(k==="type"?GW:0),out=[];cl.forEach(r=>{let R=r.map(q=>({...q,z:q.z*F}));
+  const lay=(cl,k,i)=>{const max=CW[i]-PADX-(k==="type"?GW:0),out=[];cl.forEach(r=>{let R=r.map(q=>({...q,z:q.z*F}));if(XS>1&&F>=.88){const B_=R.map(q=>q.z<=7.9?{...q,z:q.z*XS}:q);if(runsW(B_,1)<=max+.05)R=B_}
       if(runsW(R,1)<=max+.05){out.push(R);return}
       const lead=R.length>1?R.slice(0,-1):[],q=R[R.length-1],lw=runsW(lead,1);
       if(wrapOK(k)&&/\s/.test(q.s)){font(q.w,q.z);let zz=q.z;const big=()=>{font(q.w,zz);return Math.max(...q.s.split(/\s+/).map(v=>tw(v)))};while(zz>4.6&&big()>max-lw)zz-=.2;font(q.w,zz);wrap(q.s,max-lw).forEach((s,n)=>out.push(n?[{...q,s,z:zz,dx:lw}]:[...lead,{...q,s,z:zz}]));return}
@@ -96,6 +98,8 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   const ROWS=tools.map(x=>{const c=cols.map((k,i)=>lay(CELL.get(x)[k],k,i)),h=Math.max(RH0,...c.map(ls=>ls.reduce((n,r)=>n+lh(r),0)+3.2*roomy)),m=Math.min(h,Math.max(7,...c.map(ls=>ls.reduce((n,r)=>n+lh(r),0)+1.6)));return{x,c,h,m}});
   // where a phase starts, the two lines around it stand a little apart
   const apart=(R,p,v)=>{R[p]=v;R.h+=v;R.m+=v};ROWS.forEach((R,i)=>{if(R.x._ph){apart(R,"pt",1.5);if(i)apart(ROWS[i-1],"pb",1.5)}if(R.x._phE)apart(R,"pb",1.3)});
+  // room to sign when the page has it; a full page keeps the low strip
+  if(SG.length&&BH){const free=LAST-TOP-9-ROWS.reduce((n,r)=>n+r.h,0),g=Math.min(8,free);if(g>=3){BH+=g;LAST-=g}}
 
   // ---- the header of page 1
   // validated: black with its tick. Not validated: an empty frame. No colour needed to tell them apart
@@ -123,12 +127,12 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
       // each box gets what its text needs; the room left is shared
       const cw=ns<=W?nat.map((n,i)=>n+(W-ns)*P.info[i][2]/tot):lo.map((m,i)=>m+(W-los)*(nat[i]-m)/(ns-los));infoW=cw.slice();const val=P.info.map((c,i)=>{const v=pnClean(clean(a[c[1]]));if(!v)return[[],8.6];let z=fitZ(v,7,8.8,cw[i]-6.4,7.4);font(7,z);let w=wrap(v,cw[i]-6.4);const big=Math.max(...w.map(q=>tw(q)));if(big>cw[i]-6.4){z*=(cw[i]-6.4)/big;font(7,z);w=wrap(v,cw[i]-6.4)}return[w,z]});
       const H=Math.max(h,...val.map(([w,z])=>7.6+w.length*z*PT2MM*1.18));pen("ink",.25);fill("tint");doc.roundedRect(X0,y,W,H,2.4,2.4,"FD");
-      P.info.forEach((c,i)=>{if(i)line(ii,y,ii,y+H,"ink",PHAIR);say(c[0],ii+3.2,y+4.4,4,7,"mid");const [w,z]=val[i];w.forEach((s,n)=>say(s,ii+3.2,y+9+n*z*PT2MM*1.18,7,z,"ink"));ii+=cw[i]});y+=H}
+      P.info.forEach((c,i)=>{if(i)line(ii,y,ii,y+H,"ink",PHAIR);{const z=fitZ(c[0],4,7*XS,cw[i]-4.6,7);say(c[0],ii+3.2,y+4.4,4,z,"mid")};const [w,z]=val[i];w.forEach((s,n)=>say(s,ii+3.2,y+9+n*z*PT2MM*1.18,7,z,"ink"));ii+=cw[i]});y+=H}
     return y+3.6}
   // the next pages: one line
   function runHead(){const n=pnClean(clean(a.number)||"–");let x=X0+say(n,X0,15.4,"d",15,"ink")+3;if(clean(a.index)){const s=S.ix+" "+pnClean(clean(a.index));font(6,7.6);const w=tw(s)+4.4;fill("red");doc.roundedRect(x,11,w,5.6,1.6,1.6,"F");doc.setTextColor(255,255,255);doc.text(s,x+2.2,15);x+=w+3}
     const pw=pill(X1,10.9)||0,d=[clean(a.designation),clean(a.machine)].filter(Boolean).join("  ·  ");if(d){const mx=X1-pw-4-x,z=fitZ(d,5,8.4,mx,5.4);font(5,z);if(tw(d)<=mx)say(d,x,15,5,z,"mid");else wrap(d,mx).slice(0,2).forEach((s,i)=>say(s,x,12.9+i*2.7,5,z,"mid"))}return 20.6}
-  function tHead(y,ex=0){let hh=6.4;const Hs=cols.map((k,i)=>{const s=P.label(k),mx=CW[i]-1.6;let z=fitZ(s,6,7.4,mx,6.4);font(6,z);let w=wrap(s,mx);const big=Math.max(...w.map(q=>tw(q)));if(big>mx){z*=mx/big;font(6,z);w=wrap(s,mx)}hh=Math.max(hh,2.6+w.length*z*PT2MM*1.2);return[w,z]});
+  function tHead(y,ex=0){let hh=6.4;const Hs=cols.map((k,i)=>{const s=P.label(k),mx=CW[i]-1.6;let z=fitZ(s,6,7.4*XS,mx,6.4);font(6,z);let w=wrap(s,mx);const big=Math.max(...w.map(q=>tw(q)));if(big>mx){z*=mx/big;font(6,z);w=wrap(s,mx)}hh=Math.max(hh,2.6+w.length*z*PT2MM*1.2);return[w,z]});
     Hs.forEach(([w,z],i)=>w.forEach((s,n)=>{const by=y+hh-1.9-(w.length-1-n)*z*PT2MM*1.2;P.center(cols[i])?say(s,CX[i]+CW[i]/2-.5,by,6,z,"mid","c"):say(s,CX[i]+(i?.4:0),by,5,z,"mid")}));line(X0,y+hh+ex,X1,y+hh+ex,"red",.6);return y+hh+ex}
   // the phase, written in the line itself
   function phase(y,v,more){line(X0,y,X1,y,"red",.5);let x=X0;v.forEach(p=>{const s=pnClean(p.l),z=fitZ(s,7,7.2,W*.5,5);font(7,z);const w=tw(s)+4;fill("red");doc.roundedRect(x,y-1.7,w,3.4,1,1,"F");doc.setTextColor(255,255,255);doc.text(s,x+2,y+z*PT2MM*.36);x+=w;
@@ -145,8 +149,8 @@ function makePDFNew(data){let logoCut=null,drawCut=null,infoW=null;
   function bottom(){let y=BOT-BH;if(RVH){let r=y-RVH;say(S.revs,X0,r+3,6,7.6,"ink");r+=4.4;line(X0,r,X1,r,"ink",.3);P.revs.forEach(v=>{say(v.ix||"–",X0,r+3.7,7,8.4,"ink");say(v.d||"",X0+12,r+3.7,5,7.6,"mid");const wy=pnClean(v.why||"–");const z=fitZ(wy,5,7.8,W-90,4.8);say(wy,X0+34,r+3.7,5,z,"ink");say(v.who||"",X1,r+3.7,5,7.6,"mid","r");r+=5.2;line(X0,r,X1,r,"ink",PHAIR)})}
     // one frame: the notes, then the signatures with room to sign
     if(!BH)return;const x0=O.notes?X0:X1-SW,fw=X1-x0;pen("ink",.25);doc.roundedRect(x0,y,fw,BH,2,2,"S");
-    if(O.notes){say(S.notes,X0+3.2,y+3.7,4,6.6,"mid");NT.forEach((s,i)=>say(s,X0+3.2,y+8+i*NZ*PT2MM*1.28,5,NZ,"ink"))}
-    let x=X1-SW;SG.forEach(([lb,k,,w],i)=>{if(i||O.notes)line(x,y,x,y+BH,"ink",PHAIR);say(lb,x+3.2,y+3.7,4,6.6,"mid");const v=pnClean(clean(a[k]));if(v){let z=fitZ(v,7,9,w-6,6);font(7,z);let q=wrap(v,w-6);if(q.length>1&&8+(q.length-1)*z*PT2MM*1.15>BH-1){z=fitZ(v,7,z,w-6,3.6);font(7,z);q=wrap(v,w-6)}q.forEach((s,n)=>say(s,x+3.2,y+8+n*z*PT2MM*1.15,7,z,"ink"))}x+=w})}
+    if(O.notes){say(S.notes,X0+3.2,y+3.7,4,6.6*XS,"mid");NT.forEach((s,i)=>say(s,X0+3.2,y+8+i*NZ*PT2MM*1.28,5,NZ,"ink"))}
+    let x=X1-SW;SG.forEach(([lb,k,,w],i)=>{if(i||O.notes)line(x,y,x,y+BH,"ink",PHAIR);say(lb,x+3.2,y+3.7,4,6.6*XS,"mid");const v=pnClean(clean(a[k]));if(v){let z=fitZ(v,7,9,w-6,6);font(7,z);let q=wrap(v,w-6);if(q.length>1&&8+(q.length-1)*z*PT2MM*1.15>BH-1){z=fitZ(v,7,z,w-6,3.6);font(7,z);q=wrap(v,w-6)}q.forEach((s,n)=>say(s,x+3.2,y+8+n*z*PT2MM*1.15,7,z,"ink"))}x+=w})}
   // ---- pages
   let i=0,pg=0,ph=null;const n=ROWS.length;
   while(true){if(pg)doc.addPage();// a page that starts in the middle of a phase says which one

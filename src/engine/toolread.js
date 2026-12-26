@@ -6,7 +6,7 @@ const TR_THR=[[/\bM\s?(\d+(?:[.,]\d+)?)(?:\s*[*xX]\s*(\d+(?:[.,]\d+)?))?/i,m=>({
 function trThread(s){for(const [re,f] of TR_THR){const m=String(s).match(re),r=m&&f(m);if(r&&r.d>0&&r.d<60){const k=String(s).toUpperCase().match(/UNJC|UNJF|UNC|UNF|\bNF\b|STI/);if(k&&r.n[0]!=="M")r.n+=" "+k[0];if(/EG|HELIC(O|0)IL|STI/i.test(s)&&!/HELICOIDALE/i.test(s)&&!/STI/.test(r.n))r.n+=" HELICOIL";return r}}return null}
 const trCode=v=>{let s=String(v||"").trim().toUpperCase().replace(/\s+/g,"").replace(/[’´`]/g,"'").replace(/"/g,"''");const m=s.match(/^([A-Z])(\d{1,2})('*)$/);if(m)s=m[1]+m[2].padStart(3,"0")+m[3];return s};
 const TR_LAB=[[/PLA?QU?E?T+E|PLAUETTE|PLQ|INSERT/i,"PLQ","_"],[/D[IÉE]SQUE/i,"PLQ","CUT"],[/TARAUD|\bTAP\b/i,"TR","_"],[/T[EÊ]TE D.AL[EÉ]S|OUTIL D.AL[EÉ]S/i,"AL","BOR"],[/AL[EÉ]SOIR.*[EÉ]TAG/i,"AL","ETA"],[/AL[EÉ]S|REAMER/i,"AL","_"],[/FORET.*AL[EÉ]SOIR|FOR.*[EÉ]TAG/i,"FT","ETA"],[/FOR.*CENTR/i,"FT","CEN"],[/POINTEUR/i,"PT","_"],[/FORET|\bFOR\b|DRILL/i,"FT","_"],
-  [/H[EÉ]M[IÉEe]?[SI]|\bHEM\b|BALL ?NOSE/i,"FR","HEM"],[/SPH[EÉ]R|LOLL/i,"FR","SPH"],[/FILET|THREAD ?MILL/i,"FR","FIL"],[/CHANF|\bFAC\b/i,"FR","CHA"],[/BICON|DOUBLE ANGLE/i,"FR","BIC"],[/CONCA/i,"FR","CCV"],[/CONIQUE/i,"FR","CON"],[/TONNEAU/i,"FR","TON"],[/COUTEAU/i,"FR","COT"],[/FORME/i,"FR","FORM"],[/LAMER|(?:^|\s)SP(?=\s|$)/i,"FR","LAM"],[/SCIE/i,"FR","SCI"],[/\b3 ?T\b|TAILLES/i,"FR","3TN"],[/REDRESS/i,"FR","RED"],[/[QC]U?ALIBR/i,"FR","QUA"],[/SEGMENT/i,"FR","SEG"],[/RAVA?\b/i,"FR","RAV"],[/FRAISE|END ?MILL|\bFR\b/i,"FR","2T"]];
+  [/H[EÉ]M[IÉEe]?[SI]|\bHEM\b|BALL ?NOSE/i,"FR","HEM"],[/SPH[EÉ]R|LOLL/i,"FR","SPH"],[/SURFA|FACE ?MILL/i,"FR","SUR"],[/[EÉ]PAULER|SHOULDER/i,"FR","EPA"],[/FILET|THREAD ?MILL/i,"FR","FIL"],[/CHANF|\bFAC\b/i,"FR","CHA"],[/BICON|DOUBLE ANGLE/i,"FR","BIC"],[/CONCA/i,"FR","CCV"],[/CONIQUE/i,"FR","CON"],[/TONNEAU/i,"FR","TON"],[/COUTEAU/i,"FR","COT"],[/FORME/i,"FR","FORM"],[/LAMER|(?:^|\s)SP(?=\s|$)/i,"FR","LAM"],[/SCIE/i,"FR","SCI"],[/\b3 ?T\b|TAILLES/i,"FR","3TN"],[/REDRESS/i,"FR","RED"],[/[QC]U?ALIBR/i,"FR","QUA"],[/SEGMENT/i,"FR","SEG"],[/RAVA?\b/i,"FR","RAV"],[/FRAISE|END ?MILL|\bFR\b/i,"FR","2T"]];
 const TR_MAT={ALU:["Aluminium","Aluminium"],TIT:["Titane","Titanium"],ACI:["Acier","Steel"],ACE:["Acier","Steel"],INO:["Inox","Stainless"],INCO:["Inconel","Inconel"]};
 /* the types are called the way the user calls them: a word changed once is used everywhere, and in every list or program read later */
 const TSUF=()=>{const N=db.typeNames||{},B=["TARAUD","TAP","ALÉSOIR","REAMER","FRAISE À FILETER","THREAD MILL"];return[...B,...B.map(b=>N[b]).filter(Boolean)]};
@@ -27,7 +27,7 @@ function toolRead(x,plain){if(plain)return toolPlain(x);
   // what it is
   let cat="",sub="";const tk=R.split(/[- ]/).filter(Boolean);
   if(tk[0]==="FRS")tk[0]="FR";if(TYPEMAP[tk[0]]&&!redo){cat=tk[0];sub=tk[1]||"";if(cat==="FR"&&sub==="FI")sub="2T";if(cat==="FR"&&!TYPEMAP.FR[sub])sub="";if(cat!=="FR"&&!TYPEMAP[cat][sub])sub="_"}
-  const HM=inch&&/END ?MILL/.test(R);const LT=TR_LAB.find(([re])=>re.test(lab)),RT=HM?[/x/,"FR","2T"]:TR_LAB.find(([re])=>re.test(ref0));
+  const HM=inch&&/END ?MILL/.test(R)&&!/FACE/.test(R);const LT=TR_LAB.find(([re])=>re.test(lab)),RT=HM?[/x/,"FR","2T"]:TR_LAB.find(([re])=>re.test(ref0));
   if(!cat||cat==="FR"&&!sub){const h=LT&&!(LT[1]==="FR"&&LT[2]==="2T"&&RT)?LT:RT||LT;if(h){cat=h[1];sub=h[2]}}
   if(!cat&&x.sub){const h=TR_LAB.find(([re])=>re.test(x.sub));if(h){cat=h[1];sub=h[2]}}
   if(LT&&LT[1]==="PLQ"&&cat!=="PLQ"){say("La référence est celle d’une fraise, le libellé dit plaquette","The reference is a cutter’s, the label says insert");cat="PLQ";sub="_"}
@@ -70,6 +70,7 @@ function toolRead(x,plain){if(plain)return toolPlain(x);
       if(/CHA|BIC/.test(sub)||r===0&&A)c.ra=A||(r!=null?"R"+TR_F(r):"");else if(r>0)c.ra="R"+TR_F(r)+(A&&sub!=="COT"?" "+A:"");else if(ch)c.ra="CH"+TR_F(ch);else if(r===0)c.ra="R0";else if(A)c.ra=A}
     else if(/FT|PT/.test(cat)&&ang)c.ra=TR_F(ang)+"°";
     if(!coded&&!c.ra&&cat==="FR"&&r!=null)c.ra="R"+TR_F(r);
+    if(!c.z&&!redo){const q=(R+" "+lab.toUpperCase()).match(/(?:^|[\s,(-])([1-9]|1\d)\s*(?:FL|FLT|FLUTES?|DENTS?|LEVRES|LÈVRES|TEETH)\b/)||(!coded&&(R+" "+lab.toUpperCase()).match(/(?:^|[\s,(-])Z\s*0?([1-9]\d?)\b/));if(q)c.z=q[1]}
     // an inch tool stays in inches: the size as it was written
     if(inch){const U=n=>inTxt(String(+(n/25.4).toFixed(4))),w=/^\d{5}$/.test(inT)?"0."+inT.slice(1):inT;if(c.diameter&&!/[/]/.test(c.diameter)&&+c.diameter)c.diameter=w&&Math.abs(inMm(w)-c.diameter)<.02?inTxt(w):U(+c.diameter);const q=/^R([\d.]+)(.*)$/.exec(c.ra||"");if(q&&+q[1])c.ra="R"+U(+q[1])+q[2]}
     // the rest of the reference

@@ -1,3 +1,30 @@
+# 4.4.1 (26 December 2026)
+
+**New**
+- Phases start at 20, then 30, 40… A phase put before 20 is 15. A number you type or that is in the program name is kept.
+- "Split its phases" in the menu of a phase written "20, 30": each one goes where its program starts.
+- The phase is printed at the top of the sheet (not when it is empty).
+- Checking warns when a T number is another tool in the magazine of the machine, and when a tool type has no translation for the language of the sheet.
+- The magazine shows a holder that doesn't fit the taper of the machine and refuses a place above its capacity.
+- Settings: language of the sheets (PDF and Excel together), assembly numbers on or off (off by default).
+- The search shows the machine and the T number of a tool.
+- A file with codes and no T number asks if it is your tool list.
+
+**Better**
+- Few tools on the sheet: the small print is bigger and there is more room to sign. A full page keeps the low strip.
+- Reading: face mills and shoulder mills, thread of a tap (M10X1.5, 1/4-20 UNC), "4 FL", code of the tool, .3125 no longer rounded.
+- 1/2, 3/8, 5/16 typed in Ø are read as inches, with a way back.
+- Reopening clears the approval, keeps the reason and every validated version.
+- The name, reference, material and author of an article are said once for its sheets on several machines.
+- The operation columns: one switch for the screen and the sheet.
+- Choosing a PDF template takes the Excel one of the same name.
+- The file name says the language when it isn't the one of the app.
+
+**Fixed**
+- A new phase could give the first tool the wrong phase when the sheet said "10, 20".
+- The second program read into a sheet is added to its programs.
+- Machine name printed twice, dots at the end of the magazine lines, titles hidden under the first phase, cut Ø and R in the program window.
+
 # 4.4.0 (25 December 2026)
 
 Eight things asked for after the first real use.

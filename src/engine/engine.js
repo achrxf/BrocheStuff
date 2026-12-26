@@ -447,7 +447,9 @@ function makePDF(data){
   return doc;
 }
 const stampOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-function ensureDB(){if(!Array.isArray(db.stockLog))db.stockLog=[];if(!Array.isArray(db.catalog))db.catalog=[];if(!Array.isArray(db.holders))db.holders=[];if(!Array.isArray(db.machines))db.machines=[];if(!Array.isArray(db.articles))db.articles=[];
+// since 4.4.1 the phase is printed at the top; a template whose boxes were chosen by hand keeps its choice
+function phInfoOnce(){if(!db.tpls||db.phInfo)return;db.phInfo=1;const D0="reference,program,machine,material";db.tpls.forEach(T=>{const I=T.opt&&T.opt.info;if(Array.isArray(I)&&I.filter(k=>!/time$/.test(k)).join()===D0)T.opt={...T.opt,info:INFOK.filter(k=>k==="phase"||I.includes(k))}})}
+function ensureDB(){phInfoOnce();if(!Array.isArray(db.stockLog))db.stockLog=[];if(!Array.isArray(db.catalog))db.catalog=[];if(!Array.isArray(db.holders))db.holders=[];if(!Array.isArray(db.machines))db.machines=[];if(!Array.isArray(db.articles))db.articles=[];
   // an article whose machine no longer exists goes to a "no machine" bucket instead of breaking the page
   if(db.articles.some(a=>!db.machines.some(m=>m.id===a.machineId))){let nm=db.machines.find(m=>m.id==="nomachine");
     if(!nm){nm={id:"nomachine",abbr:"?",name:"SANS MACHINE",brand:"",control:"",createdAt:Date.now()};db.machines.push(nm)}
@@ -462,7 +464,9 @@ const A=id=>db.articles.find(a=>a.id===id);
 // the index list printed on the PDF: up to the index of this sheet, with the reason and who validated it
 function revRows(art){const L=ixVersions(art),cut=L.findIndex(V=>V.ix===(art.article&&art.article.index||""));const H=art.history||[];
   return(cut>=0?L.slice(0,cut+1):L).map(V=>{const h=H.find(h=>(h.act==="newindex"||h.act==="revert")&&h.ix===V.ix);return{ix:V.ix,d:V.ts?when(V.ts):"",why:h&&h.why||"",who:V.act==="validate"?V.who||"":""}})}
-function fileName(art,ext){const s=x=>String(x||"").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"_");const a=art.article||{};return `${t("filePrefix")}_${s(a.number)||"sheet"}${clean(a.phase)?"_"+s(a.phase).replace(/[,;]_*/g,"-"):""}${a.index?"_"+s(a.index):""}.${ext}`}
+function fileName(art,ext){const s=x=>String(x||"").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"_");const a=art.article||{};return `${t("filePrefix")}_${s(a.number)||"sheet"}${clean(a.phase)?"_"+s(a.phase).replace(/[,;]_*/g,"-"):""}${a.index?"_"+s(a.index):""}${lgOf(art,ext)}.${ext}`}
+// a sheet in another language than the app says so in its name
+const lgOf=(art,ext)=>{const l=(ext==="xlsx"?cfgXlOf(art):cfgOf(art)).opt.lang;return l&&l!==LANG?"_"+l.toUpperCase():""};
 const XL_SANS="Segoe UI",XL_COND="Bahnschrift SemiCondensed",XL_MONO="Consolas",XL_RAW="BrocheStuff data";
 const mmW=mm=>Math.max(0.3,Math.round(mm*96/25.4/7*1000)/1000),mmH=mm=>Math.round(mm*72/25.4*100)/100;
 function sheetModel(art){
@@ -664,7 +668,7 @@ function bookXLSX(list,active){
 }
 // what happened to an article, in plain words (shared by the history card and the Excel file)
 const histLab=h=>h.act==="create"?t("hCreate"):h.act==="validate"?t("hValidate")+(h.ix?" · "+t("index")+" "+h.ix:""):h.act==="newindex"?t("hNewIndex",h.ix):h.act==="reopen"?t("hReopen"):h.act==="import"?t("hToolImp"):h.act==="archive"?t("index")+" "+h.ix:h.act==="revert"?t("hRevert",h.from,h.ix):h.act==="move"?t("hMove",h.from,h.to):h.act==="phase"?(h.text||t("hPhase",h.ph)):h.act==="merge"?h.text:h.act==="merged"?(LANG==="fr"?"Fiche fusionnée : ":"Merged sheet: ")+(h.ix||""):t("hEdit");
-const histDet=h=>h.act==="edit"?[(h.f||[]).map(k=>k==="number"?t("articleNumber"):t(k)||k).join(", "),(h.t||[]).length?`${t("hTools")} ${(h.t||[]).slice(0,12).join(" ")}${h.t.length>12?"…":""}`:""].filter(Boolean).join(" · "):h.act==="newindex"&&h.from?`${h.from} → ${h.ix}${h.why?" · "+h.why:""}`:h.act==="newindex"&&h.why?h.why:h.act==="revert"&&h.why?h.why:h.src||"";
+const histDet=h=>h.act==="edit"?[(h.f||[]).map(k=>k==="number"?t("articleNumber"):t(k)||k).join(", "),(h.t||[]).length?`${t("hTools")} ${(h.t||[]).slice(0,12).join(" ")}${h.t.length>12?"…":""}`:""].filter(Boolean).join(" · "):h.act==="newindex"&&h.from?`${h.from} → ${h.ix}${h.why?" · "+h.why:""}`:h.act==="newindex"&&h.why?h.why:(h.act==="revert"||h.act==="reopen")&&h.why?h.why:h.src||"";
 // the article as it was at one index (the current one is the article itself)
 const verArt=(art,V)=>{if(V.cur)return art;const s=V.snap;return{...art,article:s.article,tools:s.tools,machineId:s.machineId||art.machineId,design:s.design||"original",fz:s.fz,...(s.fz?{layoutData:undefined}:{}),status:V.act==="validate"?"done":"progress",validated:V.act==="validate"?{ts:V.ts,who:V.who}:null}};
 // the change list: every entry of the history, then what changed from one index to the next
@@ -784,7 +788,7 @@ const STYC=["red","blue","grey","green"],STYSZ=[0.8,0.9,1,1.15,1.3,1.5];
 const normStyle=o=>{const out={};Object.entries(o||{}).forEach(([k,v])=>{if(!v||typeof v!=="object")return;const x={};
   if(+v.k&&+v.k!==1)x.k=Math.max(0.7,Math.min(1.6,+v.k));if(v.b===true||v.b===false)x.b=v.b;if(STYC.includes(v.c))x.c=v.c;if(v.u)x.u=true;if(Object.keys(x).length)out[k]=x});return out};
 // what a layout prints above and below the tool table (the phase is there only when a layout asks for it)
-const INFOK=["reference","program","machine","material","phase","ptime","ttime"],DEFINFO=["reference","program","machine","material"];
+const INFOK=["reference","program","machine","material","phase","ptime","ttime"],DEFINFO=["reference","program","machine","material","phase"];
 // bottom boxes, every-page lines, header and rows; layouts from before 2.12 had one box for the three signatures and one for page number + date
 const BLANKN=[0,2,4,6,8];
 const normOpt=o=>{o=o||{};const sg=o.sign!==false,b=(k,d)=>o[k]===undefined?d:!!o[k];
@@ -864,14 +868,14 @@ function decodeHolder(ref){const R=normH_(ref),raw=R.split("-"),q=raw.filter(Boo
   return out}
 // cone of a holder: what is written on its card, otherwise read from the reference
 const holderCone=h=>normCone(h?.cone);
-const refCone=k=>{const h=H_(k);return h?holderCone(h):normCone(decodeHolder(k).cone)};
+const refCone=k=>{const h=H_(k);return h?holderCone(h):normCone(decodeHolder(k).cone||(String(k).toUpperCase().match(/^(?:BT|CAT|SK)[ -]?(?:30|40|50)(?=\b|-|_)/)||[""])[0])};
 const splitHolders=v=>String(v||"").split(/\s*\+\s*|\s*\n\s*|\s+\/\/\s+|\/(?=[A-Z]{2,4}-)/).map(normH_).filter(Boolean);
 const TYPEMAP={
   FR:{"2T":["FRAISE 2T","END MILL"],FI:["FRAISE 2T","END MILL"],HEM:["FRAISE BOULE","BALL NOSE"],SPH:["FRAISE SPHÉRIQUE","LOLLIPOP CUTTER"],CHA:["FRAISE À CHANFREINER","CHAMFER MILL"],
       BIC:["FRAISE BICONIQUE","DOUBLE ANGLE CUTTER"],CON:["FRAISE CONIQUE","TAPERED END MILL"],TON:["FRAISE TONNEAU","BARREL CUTTER"],FORM:["FRAISE DE FORME","FORM CUTTER"],FOR:["FRAISE DE FORME","FORM CUTTER"],
       LAM:["FRAISE À LAMER","COUNTERBORE"],CCV:["FRAISE CONCAVE","CONCAVE CUTTER"],FIL:["FRAISE À FILETER","THREAD MILL"],"3TN":["FRAISE 3 TAILLES","SIDE MILL"],"3TW":["FRAISE 3 TAILLES","SIDE MILL"],
       SCI:["FRAISE SCIE","SLITTING SAW"],QUA:["FRAISE CALIBRÉE","SIZING CUTTER"],COT:["FRAISE COUTEAU","KNIFE CUTTER"],RED:["FRAISE À REDRESSER","SPOT FACING CUTTER"],RAV:["FRAISE RAVA","RAVA END MILL"],
-      SEG:["FRAISE SEGMENT","BARREL SEGMENT CUTTER"],GAU:["FRAISE COUPE À GAUCHE","LEFT-HAND END MILL"],_:["FRAISE","MILLING CUTTER"]},
+      SUR:["FRAISE À SURFACER","FACE MILL"],EPA:["FRAISE À ÉPAULER","SHOULDER MILL"],SEG:["FRAISE SEGMENT","BARREL SEGMENT CUTTER"],GAU:["FRAISE COUPE À GAUCHE","LEFT-HAND END MILL"],_:["FRAISE","MILLING CUTTER"]},
   FT:{ETA:["FORET ÉTAGÉ","STEP DRILL"],CEN:["FORET À CENTRER","CENTER DRILL"],_:["FORET","DRILL"]},
   AL:{ETA:["ALÉSOIR ÉTAGÉ","STEP REAMER"],BOR:["OUTIL D'ALÉSAGE","BORING TOOL"],_:["ALÉSOIR","REAMER"]},
   PT:{_:["POINTEUR","SPOT DRILL"]}, TR:{_:["TARAUD","TAP"]}, PLQ:{CUT:["DISQUE DE TRONÇONNAGE","CUT-OFF DISC"],_:["PLAQUETTE","INSERT"]}
@@ -924,7 +928,7 @@ const SYN={
   material:["material","matiere","materiau","matiere premiere"],
   machine:["machine","abreviation","machine abbreviation","poste de charge","centre","moyen"],
   asm:["assemblage","assembly","asm","code assemblage","assembly code","n assemblage"],
-  t:["t number","t","tool","outil","n outil","no outil","numero outil","t no","pocket","poche","tool number","num outil","tool no","tool num","tool position","pocket number","station","tool #"],
+  t:["t number","t","poste","numero de poste","n poste","place magasin","numero t","magasin","pot","tool","outil","n outil","no outil","numero outil","t no","pocket","poche","tool number","num outil","tool no","tool num","tool position","pocket number","station","tool #"],
   type:["type","tool type","type outil","type d outil","designation outil","tool name","tool description","tool comment","comment"],
   diameter:["diameter","diametre","dia","d","diameter dia","diametre dia","diameter mm","diametre mm","dia mm","tool diameter","cutter diameter","dc"],
   ra:["radius degree","radius","rayon","r","angle","r angle","rayon angle","radius angle","rayon degre","radius deg","r deg","corner radius","corner rad","tip angle","point angle","re"],
@@ -1018,7 +1022,7 @@ const TYPEWORDS=[
   [/FACE ?MILL|SURFAC|PLAQUETTE|INSERT/,"FRAISE À SURFACER","FACE MILL"],[/T-?SLOT|SLOT ?MILL|3 ?TAILLES|DISQUE/,"FRAISE 3 TAILLES","SIDE MILL"],
   [/BULL|TORIQUE|END ?MILL|FLAT|FRAISE/,"FRAISE 2T","END MILL"]];
 const numMm=s=>num_(s);
-const num_=s=>{if(s==null)return"";s=String(s).replace(",",".");const f=s.match(/^(\d+)\/(\d+)$/);if(f)return inTxt(s);const v=parseFloat(s);return isNaN(v)?"":String(+v.toFixed(3))};
+const num_=s=>{if(s==null)return"";s=String(s).replace(",",".");const f=s.match(/^(\d+)\/(\d+)$/);if(f)return inTxt(s);const v=parseFloat(s);return isNaN(v)?"":String(+v.toFixed(4))};
 function describeTool(txt){
   const T=" "+String(txt||"").toUpperCase().replace(/\s+/g," ")+" ",o={};
   const tw=TYPEWORDS.find(([re])=>re.test(T));if(tw)o.type=tyE()?tw[2]:tw[1];
@@ -1039,6 +1043,10 @@ function describeTool(txt){
   const hl=(db.holders||[]).find(h=>h.ref.length>=6&&T.includes(" "+h.ref+" ")||T.includes(h.ref));if(hl)o.holder=hl.ref;
   else{const hm=T.match(/(?:HOLDER|PORTE[- ]OUTIL|ATTACHEMENT)\s*[-=:]\s*([A-Z0-9][A-Z0-9 .\-\/]{2,30}?)(?=\s*[|)]|\s{2}|$)/);if(hm)o.holder=hm[1].trim()}
   if(!o.type){const clean0=String(txt||"").replace(/^\s*T\s*\d+\s*[-|:]?\s*/i,"").replace(/\|.*$/,"").trim();if(clean0&&clean0.length<=40)o.type=clean0.toUpperCase()}
+  // a tap keeps its thread: TARAUD M10X1.5, Ø10
+  if(/^(TARAUD|TAP|FRAISE À FILETER|THREAD MILL)$/.test(o.type||"")){const th=trThread(T.replace(/,/g,"."));if(th){o.thread=th.n.toUpperCase();o.type+=" "+o.thread;o.diameter=th.n[0]==="M"?num_(th.d):inTxt(th.i||String(+(th.d/25.4).toFixed(4)));if(/^R/.test(o.ra||""))delete o.ra}}
+  // the code of an insert or a tool written with its description
+  if(!o.code&&o.type){const c=words.find(w=>/^[A-Z]\d{3,4}$/.test(w)&&!/^[TODHSRZN]\d/.test(w));if(c)o.code=normCode(c)}
   if(o.type)o.type=typeName(o.type);return o;
 }
 // the operation comment before a tool change, e.g. (CONTOURNAGE EBAUCHE) — not the tool's own description or the program header
@@ -1089,7 +1097,7 @@ const durF=s=>{if(s==null)return "";s=Math.round(s);const h=Math.floor(s/3600),m
 const durSum=vals=>{let tot=0,any=0;vals.forEach(v=>linesOf_(v).forEach(l=>{const s=durS(l);if(s!=null){tot+=s;any=1}}));return any?durF(tot):""};
 // lines with the same T are one tool
 function opsGroups(tools){const G=[],by=new Map();realTools(tools).forEach(x=>{const k=clean(x.t)?normT(x.t):"";if(!k){G.push([x]);return}if(by.has(k))by.get(k).push(x);else{const g=[x];by.set(k,g);G.push(g)}});return G}
-const cmpV=(f,v)=>{v=clean(v);if(!v)return "";if(f==="diameter"){const d=normDia(v);return isIn(d)&&inMm(d)!=null?String(inMm(d)):d}if(f==="ra"){const r=normRA(v);return r.kind+(isIn(r.val)?String(+inMm(r.val).toFixed(2)):r.val)}if(f==="type")return tyKey(v);if(isIn(v)&&inMm(v)!=null)return String(inMm(v));return v.toUpperCase().replace(/\s+/g," ")};
+const cmpV=(f,v)=>{v=clean(v);if(!v)return "";if(f==="diameter"){const d=normDia(v);return isIn(d)&&inMm(d)!=null?String(inMm(d)):d}if(f==="ra"){const r=normRA(v);return r.kind+(isIn(r.val)?r2(inMm(r.val)):r.val)}if(f==="type")return tyKey(v);if(isIn(v)&&inMm(v)!=null)return String(inMm(v));return v.toUpperCase().replace(/\s+/g," ")};
 function opsConflicts(tools){const out=[];opsGroups(tools).forEach(g=>{if(g.length<2)return;const k=normT(g[0].t);
   const diff=IDK.filter(f=>new Set(g.map(x=>cmpV(f,x[f])).filter(Boolean)).size>1);
   if(diff.length)out.push({t:k,fields:diff,txt:diff.map(f=>`${f==="corrH"?"H":f==="corrD"?"D":colLabel(f==="corrH"||f==="corrD"?"corr":f)} ${[...new Set(g.map(x=>clean(x[f])).filter(Boolean))].join(" / ")}`).join(" · ")})});return out}
@@ -1264,7 +1272,8 @@ function ncDescFields(txt){const T0=String(txt||"").replace(/\|\s*[HD]\s*\d+\s*(
   if(/\b(?:FORET|FRAISE|TARAUD|AL[EÉ]SOIR|T[EÊ]TE|CENTREUR|LAMEUR|BARRE|MOLETTE)\b/.test(U)){
     let w=U.replace(/\|.*$/,"").replace(/[ØФ⌀]\s*\d+(?:[.,]\d+)?/g," ").replace(/\b(?:DIA\.?|D|R|CR|Z|L|LS|LT|OAL)\s*=?\s*\d+(?:[.,]\d+)?\b/g," ").replace(/\bM\s*\d+(?:[.,]\d+)?(?:\s*X\s*\d+(?:[.,]\d+)?)?\b/g," ")
       .replace(/\b\d+(?:[.,]\d+)?\s*(?:MM|°|DEG)\b/g," ").replace(/^\s*\d+(?:[.,]\d+)?\s+/,"").replace(/^\s*(?:TOOL|OUTIL|DESC(?:RIPTION)?)\s*[-:=]\s*/,"").replace(/\s+/g," ").replace(/^[\s\-|:,]+|[\s\-|:,]+$/g,"").trim();
-    if(w.length>=3&&w.length<=40)d.type=w}
+    w=w.replace(/(^|\s)\d{1,2}\s*(?:FL|FLT|FLUTES?|DENTS?|TEETH)\b/g,"$1").replace(/\s+/g," ").trim();if(d.code)w=w.split(" ").filter(q=>normCode(q)!==d.code).join(" ").trim();if(d.thread)w=(tyE()?typeBase(d.type):w.replace(/\b(?:\d+\/\d+|#?\d+)-\d+\b.*$/,"").replace(/\s+[X\d.\/-]+$/,"").trim())+" "+d.thread;if(w.length>=3&&w.length<=40)d.type=typeName(w)}
+  delete d.thread;
   return d}
 // the comment n places before (dir -1) or after (dir +1) a tool change; a comment that leads into the next change belongs to that one
 function ncNear(S,ci,dir,n,bad){const L=S.lines,c=S.calls[ci];let j=c.li+dir,code=0,found=0;
@@ -1349,11 +1358,13 @@ function rpPlan(art,progs,mode,keep){const have=realTools(art.tools),byT=new Map
 function rpProgsOf(art){const m=new Map();(art.tools||[]).forEach((x,i)=>{if(!x.prog)return;const v=typeof x.seq==="number"?x.seq:1e9+i;if(!m.has(x.prog)||v<m.get(x.prog))m.set(x.prog,v)});
   return[...m.keys()].filter(p=>realTools(art.tools.filter(x=>x.prog===p)).length).sort((a,b)=>m.get(a)-m.get(b))}
 const numD=v=>{const q=String(v||"").match(/((?:\d+[\s-]+)?\d+\/\d+|\d*[.,]?\d+)\s*"/);if(q)return inMm(q[1]);const m=String(v||"").replace(",",".").match(/\d+(?:\.\d+)?/);return m?+m[0]:null};
-const normR=v=>isIn(v)?"R"+String(+inMm(v).toFixed(2)):String(v||"").toUpperCase().replace(/\s+/g,"").replace(",",".").replace(/^R0*(?=\d)/,"R").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
+const normR=v=>isIn(v)?"R"+r2(inMm(v)):String(v||"").toUpperCase().replace(/\s+/g,"").replace(",",".").replace(/^R0*(?=\d)/,"R").replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
 const normTy=v=>String(v||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 function cribMatches(x){const cat=db.catalog||[];if(!cat.length)return[];const ty=tyKey(x.type),d=numD(x.diameter);if(!ty||d==null)return[];
   const r=normR(x.ra);
   return cat.filter(c=>(numD(c.diameter)===d&&!isIns(c)&&tyKey(c.type)===ty)).map(c=>({c,ex:!!r&&normR(c.ra)===r,sk:+c.stock||0}))
     .sort((a,b)=>(b.ex-a.ex)||((b.sk>0)-(a.sk>0))||(b.sk-a.sk)||String(a.c.code).localeCompare(String(b.c.code),undefined,{numeric:true}))}
 const cribIns=x=>{const ty=tyKey(x.type),d=cmpV("diameter",x.diameter),S=new Set();return!clean(x.type)||!clean(x.diameter)?[]:(db.insCut||[]).filter(k=>tyKey(k.type)===ty&&cmpV("diameter",k.diameter)===d&&!S.has(k.c)&&S.add(k.c)).map(k=>({c:C_(k.c),ex:!!clean(x.ra)&&cmpV("ra",k.ra)===cmpV("ra",x.ra),sk:0})).filter(m=>m.c)};
-const cribBest=x=>{const L=[...cribIns(x),...cribMatches(x)],E=L.filter(m=>m.ex);return{all:L,best:E.length?E:L}};
+// a tap written with its thread in the Ø box is the tap of that thread
+const thrOf=x=>{if(!/^(TARAUD|TAP)$/.test(tyKey(x.type)))return x;const th=trThread(clean(x.diameter).toUpperCase());return th?{...x,type:typeBase(x.type)+" "+th.n.toUpperCase(),diameter:th.n[0]==="M"?String(th.d):inTxt(th.i||String(+(th.d/25.4).toFixed(4)))}:x};
+const cribBest=x=>{x=thrOf(x);const L=[...cribIns(x),...cribMatches(x)],E=L.filter(m=>m.ex);return{all:L,best:E.length?E:L}};

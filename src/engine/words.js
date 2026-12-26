@@ -13,6 +13,8 @@ const tyStd=b=>{const N=db.typeNames||{},u=b.toUpperCase();return Object.keys(N)
 function tyTr(s,to){if(!clean(s))return s;return String(s).split("\n").map(l=>{const b=typeBase(l);if(!b)return l;const k=normTy(b),own=(db.tyTr||{})[k];if(own&&own[to])return own[to]+clean(l).slice(b.length);
     const back=Object.entries(db.tyTr||{}).find(([,o])=>o&&["fr","en"].some(q=>q!==to&&o[q]&&normTy(o[q])===k));if(back&&back[1].w)return back[1].w+clean(l).slice(b.length);
     const X=tyX(),T=to==="fr"?X.fr:X.en,O=to==="fr"?X.en:X.fr;if(T.has(k)||!O.has(k))return l;const q=normTy(tyStd(b)),h=q&&O.get(q)||O.get(k),n=q&&T.has(q)?tyStd(b):typeName(h);return n+clean(l).slice(b.length)}).join("\n")}
+// can this word be printed in that language?
+const tyKnown=(b,l)=>{const X=tyX(),k=normTy(b);if((l==="fr"?X.fr:X.en).has(k))return true;if(tyTr(b,l)!==b)return true;const T=db.tyTr||{},o=T[k];if(o&&o[l==="fr"?"en":"fr"]&&!o[l])return true;return Object.values(T).some(q=>q&&q[l]&&normTy(q[l])===k)};
 // the same tool has the same key in both languages
 let TYC=new Map(),TYCN=null;
 function tyKey(s){s=String(s||"");if(!s)return"";const sg=db.typeNames,s2=db.tyTr;if(!TYCN||TYCN[0]!==sg||TYCN[1]!==s2||TYC.size>5000){TYC=new Map();TYCN=[sg,s2]}let v=TYC.get(s);if(v!=null)return v;const X=tyX();
@@ -35,7 +37,8 @@ const inTxt=s=>{const v=inVal(s);if(!v)return"";s=String(s).trim();return(/\//.t
 // what was typed, if it says inches
 const inOf=v=>{v=String(v||"").trim();return INMARK.test(v)?inTxt(v.replace(INMARK,"$1")):""};
 const inMm=v=>{const n=inVal(String(v).replace(/"\s*$/,"").replace(/^[RrØø]\s*/,""));return n==null?null:+(n*25.4).toFixed(3)};
-const mmTxt=(k,v)=>{if(!isIn(v))return v;const n=inMm(v);if(n==null)return v;return(/^\s*R/i.test(v)?"R":"")+String(+n.toFixed(k==="ra"?2:3))};
+const r2=n=>String(Math.round(n*100+1e-6)/100);
+const mmTxt=(k,v)=>{if(!isIn(v))return v;const n=inMm(v);if(n==null)return v;return(/^\s*R/i.test(v)?"R":"")+(k==="ra"?r2(n):String(+n.toFixed(3)))};
 // a size on paper: as it is written, in mm, or both
 const UNITK=["diameter","ra","ls","oal"];
 const unitOut=(x,u)=>{if(!u||u==="w"||!UNITK.some(k=>String(x[k]||"").includes('"')))return x;const y={...x};UNITK.forEach(k=>{if(!String(y[k]||"").includes('"'))return;const Q=String(y[k]).split("\n");y[k]=(u==="mm"?Q.map(v=>mmTxt(k,v)):Q.flatMap(v=>isIn(v)?[v,mmTxt(k,v)+" mm"]:[v])).join("\n")});return y};
@@ -68,6 +71,13 @@ const holdOn=()=>!db?false:db.holdOn!=null?!!db.holdOn:(db.holders||[]).length>0
 const holdLoose=()=>{const m=new Map(),add=v=>splitHolders(v).forEach(h=>{if(h.length>2&&!H_(h))m.set(h,(m.get(h)||0)+1)});db.articles.forEach(a=>(a.tools||[]).forEach(x=>add(x.holder)));asmList().forEach(a=>add(a.tool.holder));return[...m.keys()]};
 /* ---- the magazine of a machine: an assembly with a number is in it, without one it is beside it ---- */
 const magOf=mid=>{const I=[],O=[];asmList().forEach(a=>{if(!asmFor(a,mid))return;(asmTn(a)[mid]?I:O).push(a)});I.sort((p,q)=>(tNum(asmTn(p)[mid])??1e9)-(tNum(asmTn(q)[mid])??1e9)||(q.usedAt||0)-(p.usedAt||0));O.sort((p,q)=>natCmp(p.tool.code||p.tool.type||"",q.tool.code||q.tool.type||"")||natCmp(p.code,q.code));return{in:I,out:O}};
+// the assembly numbers are for those who want them
+const asmShow=()=>!!(db&&db.asmNo),asmNm=a=>asmShow()||!a?a&&a.code:clean(a.tool.code)||typeBase(a.tool.type)||a.code;
+// what an insert is, when the line only has its code
+const asmTool=x=>{const c=!clean(x.type)&&clean(x.code)&&C_(x.code);return c?{...x,type:c.type,insert:x.insert||c.insert}:x};
+const coneOff=(h,mid)=>{const mc=normCone((M(mid)||{}).cone);if(!mc)return"";for(const k of splitHolders(h)){const c=refCone(k);if(c&&c!==mc)return c}return""};
+// where a tool sits: H1 T05, M4 beside its magazine
+const magWhere=code=>{code=normCode(code);const O=[];asmList().forEach(a=>{if(normCode(a.tool.code||"")!==code)return;const N0=asmTn(a),K=Object.keys(N0).filter(i=>M(i)&&N0[i]&&asmFor(a,i));if(K.length)K.forEach(i=>O.push([mShort(M(i))+" "+N0[i],i]));else if(a.mid&&M(a.mid)&&a.mid!=="nomachine")O.push([mShort(M(a.mid))+L(" (hors magasin)"," (not in it)"),a.mid])});return O.filter((o,i)=>O.findIndex(q=>q[0]===o[0])===i)};
 const magAt=(mid,T,not)=>asmList().find(a=>a!==not&&asmFor(a,mid)&&asmTn(a)[mid]===T)||null;
 // a number is given alone only when its place is free
 const magFree=(a,mid,T)=>{T=normT(T);if(!a||!mid||!/^T\d+$/.test(T)||asmTn(a)[mid]||magAt(mid,T,a))return false;return asmSetTn(a,mid,T)};
