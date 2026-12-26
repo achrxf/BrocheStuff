@@ -27,7 +27,7 @@ const designOf=art=>{if(art&&art.status==="done")return art.design||"original";i
 const designXOf=art=>{const T=tplOf(art,"xl");return art&&art.status==="done"&&!art.fz?art.design||"original":T?T.design||"new":designOf(art)};
 // signing freezes both templates in the sheet
 const tplStrip=T=>JSON.parse(JSON.stringify(T));
-const fzOf=a=>{const p=tplOf(a,"pdf"),x=tplOf(a,"xl");return p&&x?{pdf:tplStrip(p),xl:tplStrip(x)}:undefined};
+const fzOf=a=>{const p=tplOf(a,"pdf"),x=tplOf(a,"xl");return p&&x?{pdf:tplStrip(p),xl:tplStrip(x),pm:1}:undefined};
 
 /* first start of version 4: the column layouts become templates; the old ones stay for the sheets already signed */
 function tplMigrate(){if(db.tpls)return;const T=[],pt=["ptime","ttime"].filter(k=>db.prTimes&&db.prTimes[k]),ds=db.printDesign&&db.printDesign!=="new"?{design:db.printDesign}:{};

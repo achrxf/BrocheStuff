@@ -1215,7 +1215,9 @@ const phasesSum=a=>durSum(phasesOf(a).map(phaseTimeOf));
 const ppOn=k=>!!(db&&db.prTimes&&db.prTimes[k]);
 function ppCols(c){if(!c||!c.opt||c.tpl)return c;const add=["ptime","ttime"].filter(k=>ppOn(k)&&!c.opt.info.includes(k));if(!add.length)return c;return{...c,opt:{...c.opt,info:INFOK.filter(k=>c.opt.info.includes(k)||add.includes(k))}}}
 // a sheet can hold several phases: "10, 20"
-const phList=a=>clean(a&&a.article&&a.article.phase).split(/\s*[,;\/·+]\s*|\s+/).filter(Boolean);
+// a phase can have any name: "30 RETOURNEMENT" is one phase, "20 30" and "OP10/OP20" are two
+const phParts=s=>clean(s).split(/\s*[,;]\s*/).flatMap(p=>{const T=p.split(/\s*[\/·+]\s*|\s+/).filter(Boolean);return T.length>1&&T.every(q=>/^(?:OP|PH)?\d+[a-z]?$/i.test(q))?T:[p]}).filter(Boolean);
+const phList=a=>phParts(a&&a.article&&a.article.phase);
 const phJoin=L=>[...new Set(L)].sort((p,q)=>String(p).localeCompare(String(q),undefined,{numeric:true})).join(", ");
 // the sheets of one article that sit on the same machine
 function sameMachGroups(){const G=new Map();db.articles.forEach(a=>{const k=numKey(a);if(!k||!a.machineId||a.machineId==="nomachine")return;const g=k+"|"+a.machineId;if(!G.has(g))G.set(g,[]);G.get(g).push(a)});

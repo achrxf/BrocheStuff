@@ -1,3 +1,3 @@
-7d5ac599116c50ffc5aa46110229dab190e686c0ee9b94d6e7017d5785791e15  BrocheStuff-Setup-4.4.1.exe
-aa3f1f026e906aadabeff0ea1f1e28858d64afe60c9475e0d053f6027f2d7de0  BrocheStuff-Update-4.4.1.neu
-9b1203f6e5a52a4096622d8258ed93acef68e0542533f85e2a5d633f7b62c677  BrocheStuff-Windows.zip
+de8c823a311f8f035e28e0f31b50e24c53b3f2a62c06199e036205a2b51da122  BrocheStuff-Setup-4.5.0.exe
+e03edec6cbdb81ef11c10147337df86bac5d180186ebdb7cb4d5310e6c39d221  BrocheStuff-Update-4.5.0.neu
+f2c6478e68002cfd7e54721c5bca6c5e986ad864ea421d4951cf43b705ba20b8  BrocheStuff-Windows.zip

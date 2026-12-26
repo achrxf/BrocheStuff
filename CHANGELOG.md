@@ -1,3 +1,21 @@
+# 4.5.0 (26 December 2026)
+
+**New**
+- Phases are made in the bar above the tools: "+ Phase", then Enter for each one (20, 30, 40…), or "20, 30, 40" at once.
+- Drag a phase onto the line where it starts. Drag it again, from its chip or from the table, to move it. A dashed chip is not placed yet.
+- Click a phase to change its name: the table, the PDF and the Excel follow.
+- What the chip says is what the sheet says: PHASE 20 · M5, with the short name of the machine.
+- A sheet with a single phase shows it on its first line.
+
+**Better**
+- The Phase box in the header is gone, and phases are no longer written inside the table.
+- The menu of a phase: name, line, machine, delete.
+- Sheets already validated print exactly as they were signed.
+
+**Fixed**
+- A phase name with a space ("20 Phases", "30 RETOURNEMENT") was read as two phases.
+- Moving a phase to another machine no longer takes the others with it.
+
 # 4.4.1 (26 December 2026)
 
 **New**

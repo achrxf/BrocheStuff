@@ -6,13 +6,13 @@ await p.goto("file://"+path.resolve(__dirname,"../build/dist/demo.html"));await 
 const mk=(tools,art,mi)=>E(([T,r,i])=>{const m=db.machines[i||0],a=freshArt(m.id,{number:"P-"+uid(),index:"A",...r},T);db.articles.push(a);saveDB();go("#a-"+a.id);return a.id},[tools,art||{},mi]).then(async id=>{await w(500);return id});
 // --- phases
 await mk([{t:"T01",type:"FRAISE 2T",diameter:"10"},{t:"T02",type:"FORET",diameter:"5"},{t:"T03",type:"FORET",diameter:"6"}]);
-t("first phase is 20",await E(()=>phNext(0))==="20",await E(()=>phNext(0)));
-await E(()=>phSet(2,"30"));t("30 below, 20 above",await E(()=>cur.tools.map(x=>x.ph||"").join("|")+cur.article.phase)==="20||3020, 30",await E(()=>cur.tools.map(x=>x.ph||"").join("|")+cur.article.phase));
-await mk([{t:"T01",type:"FRAISE 2T"},{t:"T02",type:"FORET"}]);await E(()=>phSet(1,"20"));t("20 below, 15 above",await E(()=>cur.article.phase)==="15, 20",await E(()=>cur.article.phase));
-await mk([{t:"T01",type:"FRAISE 2T"},{t:"T02",type:"FORET"}],{phase:"15"});t("after 15 comes 20",await E(()=>phNext(1))==="20",await E(()=>phNext(1)));
+t("first phase is 20",await E(()=>phNew())==="20");await E(()=>phAdd("20"));t("one phase is the whole sheet",await E(()=>cur.tools[0].ph==="20"&&pdfRowsOf(cur)[0]._ph[0].l==="PHASE 20 · "+mShort(M(cur.machineId))));t("then 30",await E(()=>phNew())==="30");
+await E(()=>{phAdd("30");phPlace("30",2)});t("20 above, 30 below",await E(()=>cur.tools.map(x=>x.ph||"").join("|")+cur.article.phase)==="20||3020, 30");
+await mk([{t:"T01",type:"FRAISE 2T"},{t:"T02",type:"FORET"}],{phase:"20"});t("said once, shown on the first line",await E(()=>$(".phm").textContent.startsWith("PHASE 20")&&!cur.tools[0].ph&&phFree(cur).length===0));await E(()=>phAdd("15"));t("15 can come later",await E(()=>cur.article.phase==="15, 20"&&cur.tools[0].ph==="20"&&phFree(cur).join()==="15"));
+t("a free name is one phase",await E(()=>phList({article:{phase:"20 Phases"}}).length===1&&phList({article:{phase:"20 30"}}).length===2&&phList({article:{phase:"OP10/OP20"}}).length===2));t("a signed sheet prints as before",await E(()=>{const a={...cur,status:"done",fz:{},tools:[{t:"T1",type:"A",ph:"20"}]};return pdfRowsOf(a)[0]._ph[0].l==="PHASE 20"&&pdfRowsOf({...a,fz:{pm:1}})[0]._ph[0].l!=="PHASE 20"}));
 await mk([{t:"T01",type:"FORET",prog:"AA"},{t:"T02",type:"FORET",prog:"BB"}]);await E(()=>phByProg(cur));t("programs start at 20",await E(()=>cur.article.phase)==="20, 30",await E(()=>cur.article.phase));
 await mk([{t:"T01",type:"FRAISE",prog:"P1"},{t:"T02",type:"FORET",prog:"P2"}],{phase:"20, 30"});await E(()=>phMark(cur));t("marked by program",await E(()=>cur.tools.map(x=>x.ph).join())==="20,30",await E(()=>cur.tools.map(x=>x.ph)));
-await mk([{t:"T01",type:"FRAISE"},{t:"T02",type:"FORET"}],{phase:"20, 30"});await E(()=>phMark(cur));t("nothing to mark by: both names stay",await E(()=>cur.tools[0].ph+"/"+(cur.tools[1].ph||""))==="20, 30/",await E(()=>cur.tools));
+await mk([{t:"T01",type:"FRAISE"},{t:"T02",type:"FORET"}],{phase:"20, 30"});await E(()=>phMark(cur));t("nothing to mark by: both wait",await E(()=>!cur.tools[0].ph&&phFree(cur).join())==="20,30",await E(()=>cur.tools));
 // a new phase from the button
 const id0=await mk([{t:"T01",type:"FRAISE",diameter:"10"}],{phase:"20",index:"C",designation:"BRIDE",preparedBy:"A"});await E(()=>newPhase(cur));await w(400);t("30 proposed",await E(()=>[...document.querySelectorAll(".sheetwin input")].some(i=>i.value==="30")),await E(()=>[...document.querySelectorAll(".sheetwin input")].map(i=>i.value)));await K("Escape");await w(300);
 // --- the same part on two machines
