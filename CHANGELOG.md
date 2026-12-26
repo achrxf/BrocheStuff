@@ -1,3 +1,8 @@
+# 4.5.1 (26 December 2026)
+
+**New**
+- Templates, PDF and Excel: the phases have their own group in "Top and bottom", with three switches: phase numbers in the box at the top, the line where each phase starts, the machine beside the phase.
+
 # 4.5.0 (26 December 2026)
 
 **New**

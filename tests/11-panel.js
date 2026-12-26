@@ -48,6 +48,13 @@ t("old default moves once",await E(()=>{const T={id:"q1",kind:"pdf",name:"Q",opt
 const N=async n=>{await mk(Array.from({length:n},(_,i)=>({t:"T"+String(i+1).padStart(2,"0"),type:"FRAISE 2T",diameter:"10",ls:"30",holder:"HSK63-SF10-90",code:"F"+(100+i)})),{phase:"20"},1);return E(async()=>{const d=sheetPDF(cur);return[d.getNumberOfPages(),d.bsNew?1:0]}).catch(e=>e.message)};
 const n8=await N(8),n24=await N(24);t("24 tools on one page",n24[0]===1,n24);t("8 on one page",n8[0]===1,n8);
 t("file name says the language",await E(()=>{const T=tplOf(cur,"pdf"),o=T.opt;T.opt={...normOpt(o),lang:"en"};const n=fileName(cur,"pdf");T.opt=o;return/_EN\.pdf$/.test(n)&&!/_EN/.test(fileName(cur,"pdf"))}));
+// --- the phase switches of a template
+await mk([{t:"T01",type:"FRAISE 2T",ph:"20"},{t:"T02",type:"FORET",ph:"30"}],{phase:"20, 30"},1);
+for(const k of["pdf","xl"]){await E(k=>tplWin(tplOf(cur,k)),k);await w(500);await p.click('[data-seg=tp] [data-v=head]');await w(200);t(k+": three switches together",await E(()=>["pi-phase","po-ph","po-phm"].every(q=>$("#"+q))));
+const rows=()=>E(k=>(k==="pdf"?pdfRowsOf(cur):xlRowsOf(cur)).map(x=>x._ph?x._ph[0].l:"").join("|"),k),save=async()=>{await p.click("#tp-ok");await w(400)},open=async()=>{await E(k=>tplWin(tplOf(cur,k)),k);await w(400);await p.click('[data-seg=tp] [data-v=head]');await w(150)};
+await p.click("#po-phm");await p.click("#pi-phase");await save();t(k+": no machine",await rows()==="PHASE 20|PHASE 30",await rows());t(k+": no box",await E(k=>!(k==="pdf"?cfgOf(cur):cfgXlOf(cur)).opt.info.includes("phase"),k));if(k==="pdf")t("table and chip follow, the machine stays beside",await E(()=>$(".phm").textContent==="PHASE 20"&&$(".phc b").textContent==="PHASE 20"&&$(".phc em").textContent===mShort(M(cur.machineId))));
+await open();await p.click("#po-ph");await w(150);t(k+": nothing left to choose",await E(()=>!$("#po-phm")));await save();t(k+": no lines",await rows()==="|",await rows());
+await open();await p.click("#po-ph");await w(150);await p.click("#po-phm");await p.click("#pi-phase");await save();t(k+": all back",/^PHASE 20 · /.test(await rows()),await rows())}
 // --- the settings
 await E(()=>go("#s"));await E(()=>typeof settingsWin==="function"&&settingsWin()).catch(()=>{});await w(400);
 t("no error",!err.length,err);console.log("panel:",ok,"ok"+(ko?", "+ko+" KO":""));await b.close();process.exit(ko?1:0)})();

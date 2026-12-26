@@ -28,7 +28,7 @@ const phTag=v=>{v=clean(v);return /^\d+[a-z]?$/i.test(v)?"PHASE "+v.toUpperCase(
 const phSame=(a,b)=>clean(a).toUpperCase()===clean(b).toUpperCase();
 // a phase is written the same everywhere: on its chip, in the table, on the PDF and in the Excel. A sheet signed before 4.5 prints as it was signed
 const phOld=a=>a.status==="done"&&!(a.fz&&a.fz.pm);
-const phLab=(p,a)=>{const m=a&&M(a.machineId);return phTag(p)+(m&&m.id!=="nomachine"&&mShort(m)?" · "+mShort(m):"")};
+const phLab=(p,a,c)=>{const m=a&&M(a.machineId);return phTag(p)+((c||cfgOf(a)).opt.phm!==false&&m&&m.id!=="nomachine"&&mShort(m)?" · "+mShort(m):"")};
 // the phases of a sheet that start on no line yet
 const phLoose=a=>{const K=(a.tools||[]).map(x=>clean(x.ph)).filter(Boolean);return phList(a).filter(p=>!K.some(k=>phSame(k,p)||phParts(k).some(q=>phSame(q,p))))};
 // a sheet with one phase is that phase from its first line, without having to say so
@@ -38,7 +38,7 @@ const phFree=a=>{const h=phHead(a);return phLoose(a).filter(p=>p!==h)};
 function phCarry(from,to){from.filter(x=>clean(x.ph)).forEach(o=>{if(to.some(x=>x.ph===o.ph))return;const T=normT(o.t),x=to.find(y=>normT(y.t)===T&&y.prog===o.prog&&!clean(y.ph))||to.find(y=>normT(y.t)===T&&!clean(y.ph));if(x)x.ph=o.ph});return to}
 function dropEmpty(ts){let p="";const out=[];(ts||[]).forEach(x=>{if(!realTools([x]).length){p=clean(x.ph)||p;return}if(p&&!clean(x.ph))x.ph=p;p="";out.push(x)});return out}
 function phRows(art,cfg,make,sort){const hd=phHead(art),A=hd?[{...art.tools[0],ph:hd},...art.tools.slice(1)]:art.tools||[];if(!A.some(x=>clean(x.ph))||cfg.opt&&cfg.opt.ph===false)return sortList(make(realTools(A)),sort);
-  const M=[{T:new Set()}],R=[];A.forEach(x=>{if(clean(x.ph))M.push({l:phOld(art)?phTag(x.ph):phLab(x.ph,art),T:new Set()});if(!realTools([x]).length)return;const m=M[M.length-1];m.n=1;const y={...x,_sg:M.length};delete y.ph;if(clean(x.t))m.T.add(normT(x.t));R.push(y)});
+  const M=[{T:new Set()}],R=[];A.forEach(x=>{if(clean(x.ph))M.push({l:phOld(art)?phTag(x.ph):phLab(x.ph,art,cfg),T:new Set()});if(!realTools([x]).length)return;const m=M[M.length-1];m.n=1;const y={...x,_sg:M.length};delete y.ph;if(clean(x.t))m.T.add(normT(x.t));R.push(y)});
   const O=make(R),out=[];let wait=[];M.forEach((m,i)=>{const Ls=sortList(O.filter(x=>x._sg===i+1),sort),has=new Set(Ls.map(x=>normT(x.t)));if(m.l&&m.n)wait.push({l:m.l,also:[...m.T].filter(T=>!has.has(T))});if(Ls.length){if(wait.length)Ls[0]={...Ls[0],_ph:wait};wait=[];out.push(...Ls)}});
   if(wait.length&&out.length)out[out.length-1]={...out[out.length-1],_phE:wait};return out}
 function pdfRowsOf(art){const c=cfgOf(art),T0=tplOf(art,"pdf"),g=art.pdfGroup!=null?art.pdfGroup!==false:!T0||T0.group!==false;return phRows(art,c,R=>!g?R:designOf(art)==="original"?opsMergeCfg(R,c):mergeSafe(R,c),art.pdfSort||T0&&T0.sort)}
